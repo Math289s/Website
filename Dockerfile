@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:20-slim AS builder
 WORKDIR /app
 
 # Copy dependencies and install
@@ -10,7 +10,7 @@ COPY . .
 RUN npm run build
 
 # Run the stripped-down standalone server
-FROM node:20-alpine AS runner
+FROM node:20-slim AS runner
 WORKDIR /app
 ENV NODE_ENV production
 ENV PORT 3000
