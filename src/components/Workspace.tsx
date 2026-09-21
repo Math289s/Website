@@ -46,19 +46,19 @@ function RevealOnScroll({ children, delay = 0 }: { children: ReactNode; delay?: 
   );
 }
 
+const phrases = [
+  'scale and perform.', 
+  'run natively on ZimaOS.', 
+  'are built with Next.js.', 
+  'live in Docker containers.'
+];
+
 // 2. DIN HOVEDKOMPONENT STARTER HER
 export default function Workspace({ projectsData }: PortfolioProps) {
   // Typewriter Effect State
   const [text, setText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [loopNum, setLoopNum] = useState(0);
-  
-  const phrases = [
-    'scale and perform.', 
-    'run natively on ZimaOS.', 
-    'are built with Next.js.', 
-    'live in Docker containers.'
-  ];
 
   useEffect(() => {
     const i = loopNum % phrases.length;
@@ -81,7 +81,7 @@ export default function Workspace({ projectsData }: PortfolioProps) {
 
     const timer = setTimeout(handleTyping, typingSpeed);
     return () => clearTimeout(timer);
-  }, [text, isDeleting, loopNum, phrases]);
+  }, [text, isDeleting, loopNum]);
 
   return (
     <div className="min-h-screen bg-slate-950 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(30,58,138,0.3),rgba(255,255,255,0))] text-slate-300 font-sans selection:bg-blue-500/30">
@@ -125,7 +125,7 @@ export default function Workspace({ projectsData }: PortfolioProps) {
         </h1>
         
         <p className="text-lg md:text-xl text-slate-400 max-w-2xl leading-relaxed mb-10">
-          I am a Software Engineer focused on full-stack development, self-hosted architectures, and cloud infrastructure. If it involves code, containers, or clean UI, I'm building it.
+          I am a Software Engineer focused on full-stack development, self-hosted architectures, and cloud infrastructure. If it involves code, containers, or clean UI, I&apos;m building it.
         </p>
         
         <div className="flex flex-wrap gap-4">
@@ -212,7 +212,7 @@ export default function Workspace({ projectsData }: PortfolioProps) {
       {/* DEDICATED CONTACT SECTION */}
       <section id="contact" className="max-w-4xl mx-auto px-6 py-32 text-center">
         <RevealOnScroll>
-          <h2 className="text-4xl font-bold text-white mb-6 tracking-tight">Let's build something together.</h2>
+          <h2 className="text-4xl font-bold text-white mb-6 tracking-tight">Let&apos;s build something together.</h2>
           <p className="text-slate-400 text-lg mb-10 max-w-xl mx-auto leading-relaxed">
             Whether you have a question, a project idea, or just want to connect over homelabs and code, my inbox is always open.
           </p>

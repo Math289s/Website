@@ -1,9 +1,10 @@
 FROM node:20-slim AS builder
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED 1
 
 # Copy dependencies and install
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 # Copy the rest of the code and build the app
 COPY . .
@@ -15,6 +16,7 @@ WORKDIR /app
 ENV NODE_ENV production
 ENV PORT 3000
 ENV HOSTNAME "0.0.0.0"
+ENV NEXT_TELEMETRY_DISABLED 1
 
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
