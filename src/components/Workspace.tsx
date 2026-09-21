@@ -43,30 +43,29 @@ function RevealOnScroll({ children, delay = 0 }: { children: ReactNode; delay?: 
 
 const phrases = [
   'scale and perform.',
-  'run natively on ZimaOS.',
+  'run on ZimaOS.',
   'are built with Next.js.',
   'live in Docker containers.',
-  'power high-efficiency homelabs.',
 ];
 
 const skillsData = [
   {
-    category: 'Full-Stack & Languages',
-    icon: '⚡',
-    description: 'Modern, type-safe web development with reactive architectures.',
-    skills: ['Next.js 16', 'React 19', 'TypeScript', 'C# / .NET', 'Python', 'Tailwind CSS v4'],
+    category: 'Full-Stack Development',
+    index: '// 01',
+    description: 'Type-safe web applications, scalable backend services, and clean component architectures.',
+    skills: ['TypeScript', 'Next.js 16', 'React 19', 'C# / .NET', 'Python', 'Tailwind CSS v4'],
   },
   {
-    category: 'Homelab & Infrastructure',
-    icon: '🐳',
-    description: 'Self-hosted microservices, containerization, and automated deployments.',
+    category: 'Infrastructure & Homelab',
+    index: '// 02',
+    description: 'Self-hosted bare-metal environments, containerized microservices, and automated deployment pipelines.',
     skills: ['Docker & Compose', 'ZimaOS / Linux', 'Portainer CI/CD', 'Cloudflare Zero Trust', 'Directus CMS', 'Jellyfin'],
   },
   {
-    category: 'Systems & Cybersecurity',
-    icon: '🔐',
-    description: 'Cryptographic algorithms, network boundaries, and resource optimization.',
-    skills: ['Cryptography', 'Cryptographic Hashing', 'Reverse Proxies', 'Power Optimization (~12W)', 'Secure DNS', 'Webhooks'],
+    category: 'Systems & Security',
+    index: '// 03',
+    description: 'Cryptographic hashing, reverse proxies, network boundary isolation, and low-power hardware tuning.',
+    skills: ['Cryptography', 'Hashing Algorithms', 'Reverse Proxies', 'Power Optimization (~12W)', 'Secure DNS', 'Webhooks'],
   },
 ];
 
@@ -192,7 +191,7 @@ export default function Workspace({ projectsData, isLiveDirectus = true }: Portf
               <p><span className="text-cyan-400 font-semibold">Host:</span> Dell OptiPlex 7020 Micro</p>
               <p><span className="text-cyan-400 font-semibold">CPU:</span> Intel Core i5-14500T (14C / 20T)</p>
               <p><span className="text-cyan-400 font-semibold">Idle Power:</span> ~12 Watts (High Efficiency)</p>
-              <p><span className="text-cyan-400 font-semibold">Uptime:</span> 99.98% 🟢</p>
+              <p><span className="text-cyan-400 font-semibold">Uptime:</span> 99.98% [online]</p>
               <p><span className="text-cyan-400 font-semibold">Containers:</span> Next.js, Directus, Umami, Crafty</p>
               <p><span className="text-cyan-400 font-semibold">Tunnel:</span> Cloudflare Zero Trust (Encrypted)</p>
             </div>
@@ -203,12 +202,12 @@ export default function Workspace({ projectsData, isLiveDirectus = true }: Portf
       case 'homelab':
         response = (
           <div className="space-y-2 text-slate-300">
-            <p className="text-emerald-400 font-semibold">🖥️ Dell OptiPlex 7020 Micro Homelab</p>
-            <p className="text-slate-400">Powering self-hosted containers natively on ZimaOS at an ultra-low ~12W footprint.</p>
-            <ul className="list-disc list-inside space-y-1 text-xs text-slate-300">
-              <li><strong className="text-white">CI/CD:</strong> GitHub webhook triggers Portainer automated stack rebuilds.</li>
-              <li><strong className="text-white">Ingress:</strong> Cloudflare Zero Trust tunnel with no open external router ports.</li>
-              <li><strong className="text-white">CMS:</strong> Directus API delivering headless content directly into Next.js.</li>
+            <p className="text-emerald-400 font-semibold font-mono">[host: dell-optiplex-7020-micro]</p>
+            <p className="text-slate-400">Bare-metal microservices running natively on ZimaOS at ~12W idle.</p>
+            <ul className="list-disc list-inside space-y-1 text-xs text-slate-300 font-mono">
+              <li><strong className="text-white">CI/CD:</strong> Git push ➔ webhook ➔ Portainer automated stack rebuild.</li>
+              <li><strong className="text-white">Ingress:</strong> Cloudflare Zero Trust tunnel (zero open external ports).</li>
+              <li><strong className="text-white">CMS:</strong> Directus API delivering headless content into Next.js.</li>
             </ul>
           </div>
         );
@@ -217,7 +216,7 @@ export default function Workspace({ projectsData, isLiveDirectus = true }: Portf
       case 'projects':
         response = (
           <div className="space-y-2 text-slate-300">
-            <p className="text-cyan-400 font-semibold">Featured Projects:</p>
+            <p className="text-cyan-400 font-semibold font-mono">Featured Projects:</p>
             {projectsData.map((p) => (
               <div key={p.id} className="border-l-2 border-blue-500 pl-3">
                 <p className="text-white font-medium">{p.title}</p>
@@ -230,12 +229,12 @@ export default function Workspace({ projectsData, isLiveDirectus = true }: Portf
 
       case 'skills':
         response = (
-          <div className="space-y-1 text-slate-300">
-            <p className="text-cyan-400 font-semibold">Core Technical Stack:</p>
+          <div className="space-y-1 text-slate-300 font-mono text-xs">
+            <p className="text-cyan-400 font-semibold mb-1">{'// Core Technical Stack'}</p>
             <p><span className="text-blue-400">Languages:</span> TypeScript, JavaScript, C#, Python, SQL, Bash</p>
             <p><span className="text-blue-400">Frameworks:</span> Next.js 16, React 19, Tailwind CSS v4, Node.js</p>
             <p><span className="text-blue-400">Infrastructure:</span> Docker, Portainer, ZimaOS, Linux, Cloudflare</p>
-            <p><span className="text-blue-400">Specializations:</span> Cryptography, Self-Hosting, Low-Power Server Optimization</p>
+            <p><span className="text-blue-400">Systems:</span> Cryptography, Hashing, Low-Power Hardware Optimization</p>
           </div>
         );
         break;
@@ -251,11 +250,11 @@ export default function Workspace({ projectsData, isLiveDirectus = true }: Portf
 
       case 'contact':
         response = (
-          <div className="space-y-1 text-slate-300">
-            <p className="text-cyan-400 font-semibold">Connect with me:</p>
-            <p>📧 Email: <a href="mailto:hello@hessellund.dk" className="text-blue-400 underline">hello@hessellund.dk</a></p>
-            <p>🐙 GitHub: <a href="https://github.com/Math289s" target="_blank" rel="noreferrer" className="text-blue-400 underline">github.com/Math289s</a></p>
-            <p>💼 LinkedIn: <a href="https://www.linkedin.com/in/mathias-hessellund-bb464a189/" target="_blank" rel="noreferrer" className="text-blue-400 underline">linkedin.com/in/mathias-hessellund</a></p>
+          <div className="space-y-1 text-slate-300 font-mono text-xs">
+            <p className="text-cyan-400 font-semibold mb-1">{'// Contact Details'}</p>
+            <p>Email: <a href="mailto:hello@hessellund.dk" className="text-blue-400 underline">hello@hessellund.dk</a></p>
+            <p>GitHub: <a href="https://github.com/Math289s" target="_blank" rel="noreferrer" className="text-blue-400 underline">github.com/Math289s</a></p>
+            <p>LinkedIn: <a href="https://www.linkedin.com/in/mathias-hessellund-bb464a189/" target="_blank" rel="noreferrer" className="text-blue-400 underline">linkedin.com/in/mathias-hessellund</a></p>
           </div>
         );
         break;
@@ -361,12 +360,12 @@ export default function Workspace({ projectsData, isLiveDirectus = true }: Portf
           <span className="text-slate-400">Denmark</span>
         </div>
 
-        <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-white tracking-tight mb-6 leading-tight min-h-[160px] md:min-h-[170px]">
-          Building systems that <br className="hidden md:block" /> 
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-emerald-400">
-            {text}
+        <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-white tracking-tight mb-6 leading-[1.15]">
+          <span className="block text-white">Building systems that</span>
+          <span className="block min-h-[1.25em] text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-emerald-400">
+            {text || '\u00A0'}
+            <span className="animate-pulse text-blue-400 font-light ml-0.5 select-none">|</span>
           </span>
-          <span className="animate-pulse text-blue-400 font-light">|</span>
         </h1>
         
         <p className="text-lg md:text-xl text-slate-400 max-w-2xl leading-relaxed mb-10">
@@ -425,10 +424,10 @@ export default function Workspace({ projectsData, isLiveDirectus = true }: Portf
           <div className="flex items-center justify-between mb-12 flex-wrap gap-4">
             <div>
               <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight flex items-center gap-4">
-                <span className="w-8 h-[2px] bg-cyan-400 rounded-full"></span>
-                Core Technical Matrix
+                <span className="w-8 h-[2px] bg-blue-500 rounded-full"></span>
+                Technical Focus
               </h2>
-              <p className="text-slate-400 text-sm mt-2">Tools, technologies, and paradigms I utilize daily.</p>
+              <p className="text-slate-400 text-sm mt-2">Core technologies, frameworks, and infrastructure architectures.</p>
             </div>
           </div>
         </RevealOnScroll>
@@ -436,26 +435,44 @@ export default function Workspace({ projectsData, isLiveDirectus = true }: Portf
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {skillsData.map((item, idx) => (
             <RevealOnScroll key={item.category} delay={idx * 150}>
-              <div className="h-full bg-slate-900/40 backdrop-blur-md border border-slate-800/80 hover:border-blue-500/40 rounded-3xl p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-950/30 flex flex-col justify-between group">
+              <div className="h-full bg-slate-900/40 backdrop-blur-md border border-slate-800/80 hover:border-blue-500/40 rounded-2xl p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-950/20 flex flex-col justify-between group">
                 <div>
-                  <div className="flex items-center gap-3 mb-4">
-                    <span className="text-2xl p-2.5 rounded-2xl bg-slate-950 border border-slate-800 group-hover:scale-110 transition-transform">
-                      {item.icon}
-                    </span>
-                    <h3 className="text-xl font-bold text-white group-hover:text-blue-400 transition-colors">
-                      {item.category}
-                    </h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-400 group-hover:text-blue-400 group-hover:border-blue-500/40 transition-colors">
+                        {idx === 0 && (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                          </svg>
+                        )}
+                        {idx === 1 && (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" />
+                          </svg>
+                        )}
+                        {idx === 2 && (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                          </svg>
+                        )}
+                      </div>
+                      <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition-colors">
+                        {item.category}
+                      </h3>
+                    </div>
+                    <span className="text-xs font-mono text-slate-500">{item.index}</span>
                   </div>
+
                   <p className="text-slate-400 text-sm mb-6 leading-relaxed">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-4 border-t border-slate-800/60">
+                <div className="flex flex-wrap gap-1.5 pt-4 border-t border-slate-800/60">
                   {item.skills.map((skill) => (
                     <span
                       key={skill}
-                      className="text-xs font-medium px-3 py-1 rounded-full bg-slate-950 border border-slate-800/90 text-slate-300 hover:text-white hover:border-slate-700 transition-colors"
+                      className="text-xs font-mono px-2.5 py-1 rounded-md bg-slate-950/80 border border-slate-800 text-slate-400 group-hover:text-slate-200 transition-colors"
                     >
                       {skill}
                     </span>
