@@ -32,6 +32,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
   });
   const [gameOver, setGameOver] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
 
   const dirRef = useRef<'UP' | 'DOWN' | 'LEFT' | 'RIGHT'>('RIGHT');
 
@@ -63,10 +64,12 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
     setScore(0);
     setGameOver(false);
     setIsPaused(false);
+    setHasStarted(false);
   };
 
   // Change direction with safety check (cannot reverse into itself)
   const changeDirection = useCallback((newDir: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT') => {
+    setHasStarted(true);
     const current = dirRef.current;
     if (newDir === 'UP' && current !== 'DOWN') {
       dirRef.current = 'UP';
@@ -96,17 +99,23 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
       if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') changeDirection('DOWN');
       if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') changeDirection('LEFT');
       if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') changeDirection('RIGHT');
-      if (e.key === ' ' && !gameOver) setIsPaused((p) => !p);
+      if (e.key === ' ' && !gameOver) {
+        if (!hasStarted) {
+          setHasStarted(true);
+        } else {
+          setIsPaused((p) => !p);
+        }
+      }
       if (e.key.toLowerCase() === 'q') onExit();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [changeDirection, gameOver, onExit]);
+  }, [changeDirection, gameOver, hasStarted, onExit]);
 
-  // Main game loop
+  // Main game loop - relaxed 185ms speed
   useEffect(() => {
-    if (gameOver || isPaused) return;
+    if (!hasStarted || gameOver || isPaused) return;
 
     const interval = setInterval(() => {
       setSnake((prevSnake) => {
@@ -149,10 +158,10 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
 
         return newSnake;
       });
-    }, 125);
+    }, 185);
 
     return () => clearInterval(interval);
-  }, [food, gameOver, isPaused, highScore, spawnFood]);
+  }, [hasStarted, food, gameOver, isPaused, highScore, spawnFood]);
 
   return (
     <div className="flex flex-col items-center justify-center p-2 text-slate-300 font-mono select-none">
@@ -163,12 +172,21 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
           <span className="text-slate-500">HI: {highScore}</span>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsPaused((p) => !p)}
-            className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] text-slate-400 hover:text-white cursor-pointer"
-          >
-            {isPaused ? 'Resume' : 'Pause'}
-          </button>
+          {!hasStarted ? (
+            <button
+              onClick={() => setHasStarted(true)}
+              className="px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white font-bold cursor-pointer transition-colors"
+            >
+              Start
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsPaused((p) => !p)}
+              className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] text-slate-400 hover:text-white cursor-pointer"
+            >
+              {isPaused ? 'Resume' : 'Pause'}
+            </button>
+          )}
           <button
             onClick={onExit}
             className="px-2 py-0.5 rounded bg-rose-950/40 border border-rose-900/60 text-[10px] text-rose-300 hover:text-rose-200 cursor-pointer"
@@ -209,9 +227,25 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
           })
         )}
 
+        {/* Ready to Start Overlay */}
+        {!hasStarted && !gameOver && (
+          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10 animate-fadeIn">
+            <span className="text-emerald-400 font-bold text-sm tracking-wider mb-1">[READY TO PLAY]</span>
+            <p className="text-[11px] text-slate-400 text-center mb-3">
+              Press any Arrow Key, WASD, or Start to begin
+            </p>
+            <button
+              onClick={() => setHasStarted(true)}
+              className="px-4 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"
+            >
+              Start Game (Space)
+            </button>
+          </div>
+        )}
+
         {/* Game Over Banner */}
         {gameOver && (
-          <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 rounded-lg">
+          <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 rounded-lg z-10">
             <span className="text-rose-400 font-bold text-base mb-1">[GAME OVER]</span>
             <p className="text-xs text-slate-400 mb-3">Final Score: {score}</p>
             <button
