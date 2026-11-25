@@ -1,43 +1,62 @@
 import type { Metadata, Viewport } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
 import Script from 'next/script';
 import './globals.css';
 
-// 1. Separate Viewport Configuration
+const geistSans = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist-sans',
+  display: 'swap',
+});
+
+const geistMono = Geist_Mono({
+  subsets: ['latin'],
+  variable: '--font-geist-mono',
+  display: 'swap',
+});
+
 export const viewport: Viewport = {
-  themeColor: '#020617',
-  colorScheme: 'dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#d8d3c8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0f19' },
+  ],
+  colorScheme: 'dark light',
 };
 
-// 2. Upgraded Metadata Configuration
 export const metadata: Metadata = {
   metadataBase: new URL('https://hessellund.dk'),
   title: {
-    default: 'Mathias Hessellund | Software Engineer',
+    default: 'Mathias Hessellund | Software Engineering Student & Builder',
     template: '%s | Mathias Hessellund',
   },
-  description: 'Portfolio of Mathias Hessellund. Software engineer specializing in Next.js, Docker, self-hosted systems, and cloud infrastructure.',
+  description:
+    'Portfolio of Mathias Hessellund, a Software Engineering student in Denmark (SDU) building full-stack web apps with TypeScript, Next.js, C#, Python, cryptography, and low-power self-hosted Docker infrastructure.',
   keywords: [
-    'Hessellund',
     'Mathias Hessellund',
+    'Hessellund',
     'hessellund.dk',
-    'Software Engineer Denmark',
+    'Software Engineering Student Denmark',
     'Homelab',
     'Next.js Developer',
     'University of Southern Denmark',
     'SDU',
+    'TypeScript',
     'C#',
-    'C-Sharp',
     'Python',
+    'Docker',
     'Cryptography',
-    'Hashing',
     'Cybersecurity',
-    'Full-Stack Development',
+    'Self-Hosting',
   ],
   authors: [{ name: 'Mathias Hessellund', url: 'https://hessellund.dk' }],
   creator: 'Mathias Hessellund',
+  publisher: 'Mathias Hessellund',
   category: 'technology',
   alternates: {
     canonical: 'https://hessellund.dk',
+    types: {
+      'text/markdown': 'https://hessellund.dk/llms.txt',
+    },
   },
   robots: {
     index: true,
@@ -51,83 +70,127 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Mathias Hessellund | Software Engineer',
-    description: 'Software engineer building systems with Next.js, Docker, and self-hosted infrastructure.',
+    title: 'Mathias Hessellund | Software Engineering Student & Builder',
+    description:
+      'Software Engineering student at SDU building web systems with TypeScript, Next.js, Docker, and self-hosted infrastructure.',
     url: 'https://hessellund.dk',
     siteName: 'Mathias Hessellund',
-    locale: 'en_DK',
-    type: 'website',
+    locale: 'en_US',
+    type: 'profile',
     images: [
       {
         url: 'https://hessellund.dk/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'Mathias Hessellund Portfolio',
-      }
+        alt: 'Mathias Hessellund — Software Engineering Portfolio',
+      },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Mathias Hessellund | Software Engineer',
-    description: 'Software engineer building systems with Next.js, Docker, and self-hosted infrastructure.',
+    title: 'Mathias Hessellund | Software Engineering Student & Builder',
+    description:
+      'Software Engineering student at SDU building web systems with TypeScript, Next.js, Docker, and self-hosted infrastructure.',
     images: ['https://hessellund.dk/og-image.jpg'],
   },
 };
+
+const themeInitScript = `
+(function() {
+  try {
+    var stored = localStorage.getItem('theme');
+    var useDark = stored === 'dark' || (!stored && !window.matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.classList.toggle('dark', useDark);
+  } catch (e) {
+    document.documentElement.classList.add('dark');
+  }
+})();
+`;
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // 3. Upgraded JSON-LD Schema
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Person',
-    name: 'Mathias Hessellund',
-    alternateName: 'Hessellund',
-    url: 'https://hessellund.dk',
-    jobTitle: 'Software Engineer',
-    sameAs: [
-      'https://github.com/Math289s',
-      'https://www.linkedin.com/in/mathias-hessellund-bb464a189/',
-    ],
-    alumniOf: {
-      '@type': 'CollegeOrUniversity',
-      name: 'University of Southern Denmark',
-      alternateName: 'SDU',
-    },
-    address: {
-      '@type': 'PostalAddress',
-      addressCountry: 'DK',
-    },
-    knowsAbout: [
-      'Next.js',
-      'React',
-      'TypeScript',
-      'C#',
-      'Python',
-      'Docker',
-      'Cryptography',
-      'Cryptographic Hashing',
-      'Homelab / Self-Hosting',
-      'Cloudflare',
-      'Tailwind CSS',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': 'https://hessellund.dk/#website',
+        url: 'https://hessellund.dk',
+        name: 'Mathias Hessellund',
+        description:
+          'Personal portfolio and homelab architecture notes of Mathias Hessellund, Software Engineering student at SDU.',
+        inLanguage: 'en',
+      },
+      {
+        '@type': 'ProfilePage',
+        '@id': 'https://hessellund.dk/#profilepage',
+        url: 'https://hessellund.dk',
+        name: 'Mathias Hessellund | Software Engineering Student',
+        isPartOf: { '@id': 'https://hessellund.dk/#website' },
+        mainEntity: { '@id': 'https://hessellund.dk/#person' },
+      },
+      {
+        '@type': 'Person',
+        '@id': 'https://hessellund.dk/#person',
+        name: 'Mathias Hessellund',
+        alternateName: 'Hessellund',
+        url: 'https://hessellund.dk',
+        email: 'mailto:hello@hessellund.dk',
+        jobTitle: 'Software Engineering Student',
+        sameAs: [
+          'https://github.com/Math289s',
+          'https://www.linkedin.com/in/mathias-hessellund-bb464a189/',
+        ],
+        affiliation: {
+          '@type': 'CollegeOrUniversity',
+          name: 'University of Southern Denmark',
+          alternateName: 'SDU',
+        },
+        address: {
+          '@type': 'PostalAddress',
+          addressCountry: 'DK',
+        },
+        knowsAbout: [
+          'Next.js',
+          'React',
+          'TypeScript',
+          'C#',
+          'Python',
+          'Docker',
+          'Cryptography',
+          'Cryptographic Hashing',
+          'Homelab / Self-Hosting',
+          'Cloudflare Zero Trust',
+          'Tailwind CSS',
+        ],
+      },
     ],
   };
 
   return (
-    <html lang="en" className="scroll-smooth">
-      <body>
-        {/* Umami Analytics (GDPR Compliant - No cookies) */}
-        <Script 
-          defer 
-          src="https://stats.hessellund.dk/script.js" 
-          data-website-id="804704dd-4b51-4941-b214-cf8e136af12a" 
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} dark scroll-smooth`}
+      suppressHydrationWarning
+    >
+      <body className="antialiased">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+
+        {/* Umami Analytics (GDPR Compliant - Cookieless) */}
+        <Script
+          strategy="afterInteractive"
+          src="https://stats.hessellund.dk/script.js"
+          data-website-id="804704dd-4b51-4941-b214-cf8e136af12a"
         />
 
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+          }}
         />
         {children}
       </body>

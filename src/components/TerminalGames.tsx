@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useReducer, useCallback } from 'react';
 
 /* =========================================================================
    1. RETRO TERMINAL SNAKE GAME
@@ -11,194 +11,256 @@ interface Point {
   y: number;
 }
 
+type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
+
 const GRID_W = 18;
 const GRID_H = 12;
 
-export function TerminalSnake({ onExit }: { onExit: () => void }) {
-  const [snake, setSnake] = useState<Point[]>([
-    { x: 8, y: 6 },
-    { x: 7, y: 6 },
-    { x: 6, y: 6 },
-  ]);
-  const [, setDirection] = useState<'UP' | 'DOWN' | 'LEFT' | 'RIGHT'>('RIGHT');
-  const [food, setFood] = useState<Point>({ x: 13, y: 6 });
-  const [score, setScore] = useState(0);
-  const [highScore, setHighScore] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('snake_highscore');
-      return saved ? parseInt(saved, 10) || 0 : 0;
+const INITIAL_SNAKE: Point[] = [
+  { x: 8, y: 6 },
+  { x: 7, y: 6 },
+  { x: 6, y: 6 },
+];
+
+const INITIAL_FOOD: Point = { x: 13, y: 6 };
+
+function isOpposite(a: Direction, b: Direction): boolean {
+  return (
+    (a === 'UP' && b === 'DOWN') ||
+    (a === 'DOWN' && b === 'UP') ||
+    (a === 'LEFT' && b === 'RIGHT') ||
+    (a === 'RIGHT' && b === 'LEFT')
+  );
+}
+
+function pickFreeCell(occupied: Point[]): Point | null {
+  const free: Point[] = [];
+  for (let y = 0; y < GRID_H; y++) {
+    for (let x = 0; x < GRID_W; x++) {
+      if (!occupied.some((p) => p.x === x && p.y === y)) {
+        free.push({ x, y });
+      }
     }
-    return 0;
-  });
-  const [gameOver, setGameOver] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [hasStarted, setHasStarted] = useState(false);
+  }
+  if (free.length === 0) return null;
+  return free[Math.floor(Math.random() * free.length)];
+}
 
-  const dirRef = useRef<'UP' | 'DOWN' | 'LEFT' | 'RIGHT'>('RIGHT');
+interface SnakeState {
+  snake: Point[];
+  food: Point;
+  lastMovedDir: Direction;
+  queuedDir: Direction;
+  score: number;
+  status: 'READY' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'WON';
+}
 
-  // Spawn food safely
-  const spawnFood = useCallback((currentSnake: Point[]): Point => {
-    let newFood: Point;
-    while (true) {
-      newFood = {
-        x: Math.floor(Math.random() * GRID_W),
-        y: Math.floor(Math.random() * GRID_H),
-      };
-      const collision = currentSnake.some((p) => p.x === newFood.x && p.y === newFood.y);
-      if (!collision) break;
-    }
-    return newFood;
-  }, []);
+type SnakeAction =
+  | { type: 'START' }
+  | { type: 'TOGGLE_PAUSE' }
+  | { type: 'RESET' }
+  | { type: 'CHANGE_DIR'; dir: Direction }
+  | { type: 'TICK' };
 
-  // Reset game
-  const resetGame = () => {
-    const initialSnake: Point[] = [
-      { x: 8, y: 6 },
-      { x: 7, y: 6 },
-      { x: 6, y: 6 },
-    ];
-    setSnake(initialSnake);
-    setDirection('RIGHT');
-    dirRef.current = 'RIGHT';
-    setFood(spawnFood(initialSnake));
-    setScore(0);
-    setGameOver(false);
-    setIsPaused(false);
-    setHasStarted(false);
+function createInitialSnakeState(): SnakeState {
+  return {
+    snake: INITIAL_SNAKE,
+    food: INITIAL_FOOD,
+    lastMovedDir: 'RIGHT',
+    queuedDir: 'RIGHT',
+    score: 0,
+    status: 'READY',
   };
+}
 
-  // Change direction with safety check (cannot reverse into itself)
-  const changeDirection = useCallback((newDir: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT') => {
-    setHasStarted(true);
-    const current = dirRef.current;
-    if (newDir === 'UP' && current !== 'DOWN') {
-      dirRef.current = 'UP';
-      setDirection('UP');
-    }
-    if (newDir === 'DOWN' && current !== 'UP') {
-      dirRef.current = 'DOWN';
-      setDirection('DOWN');
-    }
-    if (newDir === 'LEFT' && current !== 'RIGHT') {
-      dirRef.current = 'LEFT';
-      setDirection('LEFT');
-    }
-    if (newDir === 'RIGHT' && current !== 'LEFT') {
-      dirRef.current = 'RIGHT';
-      setDirection('RIGHT');
-    }
-  }, []);
+function snakeReducer(state: SnakeState, action: SnakeAction): SnakeState {
+  switch (action.type) {
+    case 'START':
+      if (state.status !== 'READY') return state;
+      return { ...state, status: 'PLAYING' };
 
-  // Keyboard navigation
+    case 'TOGGLE_PAUSE':
+      if (state.status === 'PLAYING') return { ...state, status: 'PAUSED' };
+      if (state.status === 'PAUSED') return { ...state, status: 'PLAYING' };
+      return state;
+
+    case 'RESET':
+      return {
+        ...createInitialSnakeState(),
+        food: pickFreeCell(INITIAL_SNAKE) ?? INITIAL_FOOD,
+      };
+
+    case 'CHANGE_DIR': {
+      if (state.status === 'GAME_OVER' || state.status === 'WON') return state;
+      if (isOpposite(action.dir, state.lastMovedDir)) return state;
+      return {
+        ...state,
+        queuedDir: action.dir,
+        status: state.status === 'READY' ? 'PLAYING' : state.status,
+      };
+    }
+
+    case 'TICK': {
+      if (state.status !== 'PLAYING') return state;
+
+      const dir = state.queuedDir;
+      const head = { ...state.snake[0] };
+      if (dir === 'UP') head.y -= 1;
+      if (dir === 'DOWN') head.y += 1;
+      if (dir === 'LEFT') head.x -= 1;
+      if (dir === 'RIGHT') head.x += 1;
+
+      if (head.x < 0 || head.x >= GRID_W || head.y < 0 || head.y >= GRID_H) {
+        return { ...state, lastMovedDir: dir, status: 'GAME_OVER' };
+      }
+
+      const willEat = head.x === state.food.x && head.y === state.food.y;
+      const bodyToCheck = willEat ? state.snake : state.snake.slice(0, -1);
+      if (bodyToCheck.some((segment) => segment.x === head.x && segment.y === head.y)) {
+        return { ...state, lastMovedDir: dir, status: 'GAME_OVER' };
+      }
+
+      const nextSnake = willEat
+        ? [head, ...state.snake]
+        : [head, ...state.snake.slice(0, -1)];
+
+      if (!willEat) {
+        return {
+          ...state,
+          snake: nextSnake,
+          lastMovedDir: dir,
+        };
+      }
+
+      const nextFood = pickFreeCell(nextSnake);
+      if (!nextFood) {
+        return {
+          ...state,
+          snake: nextSnake,
+          lastMovedDir: dir,
+          score: state.score + 10,
+          status: 'WON',
+        };
+      }
+
+      return {
+        ...state,
+        snake: nextSnake,
+        food: nextFood,
+        lastMovedDir: dir,
+        score: state.score + 10,
+      };
+    }
+  }
+}
+
+export function TerminalSnake({ onExit }: { onExit: () => void }) {
+  const [state, dispatch] = useReducer(snakeReducer, undefined, createInitialSnakeState);
+  const [savedHighScore, setSavedHighScore] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    try {
+      const saved = window.localStorage.getItem('snake_highscore');
+      const parsed = saved ? parseInt(saved, 10) : 0;
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  const displayHighScore = Math.max(savedHighScore, state.score);
+
+  useEffect(() => {
+    if (state.score > savedHighScore) {
+      try {
+        window.localStorage.setItem('snake_highscore', String(state.score));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [state.score, savedHighScore]);
+
+  const handleExit = useCallback(() => {
+    if (state.score > savedHighScore) {
+      setSavedHighScore(state.score);
+    }
+    onExit();
+  }, [onExit, savedHighScore, state.score]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+      const key = e.key;
+      const lower = key.toLowerCase();
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(key)) {
         e.preventDefault();
       }
-      if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') changeDirection('UP');
-      if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') changeDirection('DOWN');
-      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') changeDirection('LEFT');
-      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') changeDirection('RIGHT');
-      if (e.key === ' ' && !gameOver) {
-        if (!hasStarted) {
-          setHasStarted(true);
-        } else {
-          setIsPaused((p) => !p);
-        }
+
+      if (key === 'ArrowUp' || lower === 'w') dispatch({ type: 'CHANGE_DIR', dir: 'UP' });
+      else if (key === 'ArrowDown' || lower === 's') dispatch({ type: 'CHANGE_DIR', dir: 'DOWN' });
+      else if (key === 'ArrowLeft' || lower === 'a') dispatch({ type: 'CHANGE_DIR', dir: 'LEFT' });
+      else if (key === 'ArrowRight' || lower === 'd') dispatch({ type: 'CHANGE_DIR', dir: 'RIGHT' });
+      else if (key === ' ') {
+        if (state.status === 'READY') dispatch({ type: 'START' });
+        else if (state.status === 'GAME_OVER' || state.status === 'WON') dispatch({ type: 'RESET' });
+        else dispatch({ type: 'TOGGLE_PAUSE' });
+      } else if (lower === 'q') {
+        handleExit();
       }
-      if (e.key.toLowerCase() === 'q') onExit();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [changeDirection, gameOver, hasStarted, onExit]);
+  }, [handleExit, state.status]);
 
-  // Main game loop - relaxed 185ms speed
   useEffect(() => {
-    if (!hasStarted || gameOver || isPaused) return;
-
+    if (state.status !== 'PLAYING') return;
     const interval = setInterval(() => {
-      setSnake((prevSnake) => {
-        const head = { ...prevSnake[0] };
-        const currentDir = dirRef.current;
-
-        if (currentDir === 'UP') head.y -= 1;
-        if (currentDir === 'DOWN') head.y += 1;
-        if (currentDir === 'LEFT') head.x -= 1;
-        if (currentDir === 'RIGHT') head.x += 1;
-
-        // Wall collision
-        if (head.x < 0 || head.x >= GRID_W || head.y < 0 || head.y >= GRID_H) {
-          setGameOver(true);
-          return prevSnake;
-        }
-
-        // Self collision
-        if (prevSnake.some((segment) => segment.x === head.x && segment.y === head.y)) {
-          setGameOver(true);
-          return prevSnake;
-        }
-
-        const newSnake = [head, ...prevSnake];
-
-        // Eating food
-        if (head.x === food.x && head.y === food.y) {
-          setScore((s) => {
-            const nextScore = s + 10;
-            if (nextScore > highScore) {
-              setHighScore(nextScore);
-              localStorage.setItem('snake_highscore', nextScore.toString());
-            }
-            return nextScore;
-          });
-          setFood(spawnFood(newSnake));
-        } else {
-          newSnake.pop();
-        }
-
-        return newSnake;
-      });
-    }, 185);
-
+      dispatch({ type: 'TICK' });
+    }, 175);
     return () => clearInterval(interval);
-  }, [hasStarted, food, gameOver, isPaused, highScore, spawnFood]);
+  }, [state.status]);
+
+  const isFinished = state.status === 'GAME_OVER' || state.status === 'WON';
 
   return (
-    <div className="flex flex-col items-center justify-center p-2 text-slate-300 font-mono select-none">
-      {/* Game Header Bar */}
+    <div className="flex flex-col items-center justify-center p-2 text-[#1f242d] dark:text-slate-300 font-mono select-none">
       <div className="w-full max-w-sm flex items-center justify-between text-xs mb-2 px-1">
-        <div className="flex items-center gap-3">
-          <span className="text-emerald-400 font-bold">SCORE: {score}</span>
-          <span className="text-slate-500">HI: {highScore}</span>
+        <div className="flex items-center gap-3 tabular-nums">
+          <span className="text-emerald-800 dark:text-emerald-400 font-semibold">SCORE: {state.score}</span>
+          <span className="text-[#4b515c] dark:text-slate-400">HI: {displayHighScore}</span>
         </div>
         <div className="flex items-center gap-2">
-          {!hasStarted ? (
+          {state.status === 'READY' ? (
             <button
-              onClick={() => setHasStarted(true)}
-              className="px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-[10px] text-white font-bold cursor-pointer transition-colors"
+              type="button"
+              onClick={() => dispatch({ type: 'START' })}
+              className="px-2.5 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-[11px] text-white font-semibold cursor-pointer transition-colors"
             >
               Start
             </button>
-          ) : (
+          ) : !isFinished ? (
             <button
-              onClick={() => setIsPaused((p) => !p)}
-              className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] text-slate-400 hover:text-white cursor-pointer"
+              type="button"
+              onClick={() => dispatch({ type: 'TOGGLE_PAUSE' })}
+              className="px-2 py-0.5 rounded bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[11px] text-[#1f242d] dark:text-slate-300 cursor-pointer"
             >
-              {isPaused ? 'Resume' : 'Pause'}
+              {state.status === 'PAUSED' ? 'Resume' : 'Pause'}
             </button>
-          )}
+          ) : null}
           <button
-            onClick={onExit}
-            className="px-2 py-0.5 rounded bg-rose-950/40 border border-rose-900/60 text-[10px] text-rose-300 hover:text-rose-200 cursor-pointer"
+            type="button"
+            onClick={handleExit}
+            className="px-2 py-0.5 rounded bg-rose-200/70 dark:bg-rose-950/50 border border-rose-400/60 dark:border-rose-800/70 text-[11px] text-rose-900 dark:text-rose-300 cursor-pointer"
           >
             Exit (Q)
           </button>
         </div>
       </div>
 
-      {/* Snake Grid Matrix */}
-      <div 
-        className="relative bg-slate-950 border border-slate-800 rounded-lg p-1.5 shadow-inner shadow-black"
+      <div
+        role="grid"
+        aria-label="Snake game board"
+        className="relative bg-[#d8d3c8] dark:bg-[#0b0f19] border border-[#b8b1a3] dark:border-slate-800 rounded-lg p-1.5 shadow-inner"
         style={{
           display: 'grid',
           gridTemplateColumns: `repeat(${GRID_W}, minmax(0, 1fr))`,
@@ -209,14 +271,14 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
       >
         {Array.from({ length: GRID_H }).map((_, y) =>
           Array.from({ length: GRID_W }).map((__, x) => {
-            const isHead = snake[0].x === x && snake[0].y === y;
-            const isBody = snake.slice(1).some((s) => s.x === x && s.y === y);
-            const isFood = food.x === x && food.y === y;
+            const isHead = state.snake[0].x === x && state.snake[0].y === y;
+            const isBody = state.snake.slice(1).some((s) => s.x === x && s.y === y);
+            const isFood = state.food.x === x && state.food.y === y;
 
-            let cellClass = 'bg-slate-900/40';
-            if (isHead) cellClass = 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]';
-            else if (isBody) cellClass = 'bg-emerald-600/80';
-            else if (isFood) cellClass = 'bg-cyan-400 animate-pulse shadow-[0_0_8px_rgba(34,211,238,0.9)]';
+            let cellClass = 'bg-[#cfc9bc]/70 dark:bg-slate-900/50';
+            if (isHead) cellClass = 'bg-emerald-700 dark:bg-emerald-400';
+            else if (isBody) cellClass = 'bg-emerald-600/80 dark:bg-emerald-600/80';
+            else if (isFood) cellClass = 'bg-[#0e5a8a] dark:bg-sky-400';
 
             return (
               <div
@@ -227,30 +289,55 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
           })
         )}
 
-        {/* Ready to Start Overlay */}
-        {!hasStarted && !gameOver && (
-          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10 animate-fadeIn">
-            <span className="text-emerald-400 font-bold text-sm tracking-wider mb-1">[READY TO PLAY]</span>
-            <p className="text-[11px] text-slate-400 text-center mb-3">
-              Press any Arrow Key, WASD, or Start to begin
+        {state.status === 'READY' && (
+          <div className="absolute inset-0 bg-[#e3dfd5]/92 dark:bg-[#0b0f19]/88 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10 animate-fadeIn">
+            <span className="text-emerald-800 dark:text-emerald-400 font-semibold text-sm tracking-wider mb-1">
+              [READY TO PLAY]
+            </span>
+            <p className="text-[11px] text-[#4b515c] dark:text-slate-400 text-center mb-3">
+              Use Arrow keys, WASD, or D-pad to steer
             </p>
             <button
-              onClick={() => setHasStarted(true)}
-              className="px-4 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"
+              type="button"
+              onClick={() => dispatch({ type: 'START' })}
+              className="px-4 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               Start Game (Space)
             </button>
           </div>
         )}
 
-        {/* Game Over Banner */}
-        {gameOver && (
-          <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 rounded-lg z-10">
-            <span className="text-rose-400 font-bold text-base mb-1">[GAME OVER]</span>
-            <p className="text-xs text-slate-400 mb-3">Final Score: {score}</p>
+        {state.status === 'PAUSED' && (
+          <div className="absolute inset-0 bg-[#e3dfd5]/90 dark:bg-[#0b0f19]/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10">
+            <span className="text-amber-800 dark:text-amber-300 font-semibold text-sm mb-2">[PAUSED]</span>
             <button
-              onClick={resetGame}
-              className="px-4 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shadow-lg cursor-pointer"
+              type="button"
+              onClick={() => dispatch({ type: 'TOGGLE_PAUSE' })}
+              className="px-4 py-1.5 rounded-md bg-[#1f242d] dark:bg-slate-800 text-[#e3dfd5] dark:text-white text-xs font-semibold cursor-pointer"
+            >
+              Resume (Space)
+            </button>
+          </div>
+        )}
+
+        {isFinished && (
+          <div className="absolute inset-0 bg-[#e3dfd5]/92 dark:bg-[#0b0f19]/88 backdrop-blur-sm flex flex-col items-center justify-center p-4 rounded-lg z-10">
+            <span
+              className={`font-semibold text-base mb-1 ${
+                state.status === 'WON'
+                  ? 'text-emerald-800 dark:text-emerald-400'
+                  : 'text-rose-700 dark:text-rose-400'
+              }`}
+            >
+              {state.status === 'WON' ? '[GRID CLEARED]' : '[GAME OVER]'}
+            </span>
+            <p className="text-xs text-[#4b515c] dark:text-slate-400 mb-3 tabular-nums">
+              Final Score: {state.score}
+            </p>
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'RESET' })}
+              className="px-4 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               Play Again (Space)
             </button>
@@ -258,34 +345,37 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
         )}
       </div>
 
-      {/* Mobile-Friendly Touch D-Pad */}
       <div className="mt-3 flex flex-col items-center gap-1.5 sm:hidden">
         <button
-          onClick={() => changeDirection('UP')}
-          className="w-12 h-9 rounded-lg bg-slate-900 border border-slate-700 active:bg-slate-700 text-slate-200 text-base font-bold flex items-center justify-center"
-          aria-label="Up"
+          type="button"
+          onClick={() => dispatch({ type: 'CHANGE_DIR', dir: 'UP' })}
+          className="w-12 h-9 rounded-lg bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 text-base font-bold flex items-center justify-center"
+          aria-label="Move up"
         >
           ▲
         </button>
         <div className="flex gap-2">
           <button
-            onClick={() => changeDirection('LEFT')}
-            className="w-12 h-9 rounded-lg bg-slate-900 border border-slate-700 active:bg-slate-700 text-slate-200 text-base font-bold flex items-center justify-center"
-            aria-label="Left"
+            type="button"
+            onClick={() => dispatch({ type: 'CHANGE_DIR', dir: 'LEFT' })}
+            className="w-12 h-9 rounded-lg bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 text-base font-bold flex items-center justify-center"
+            aria-label="Move left"
           >
             ◀
           </button>
           <button
-            onClick={() => changeDirection('DOWN')}
-            className="w-12 h-9 rounded-lg bg-slate-900 border border-slate-700 active:bg-slate-700 text-slate-200 text-base font-bold flex items-center justify-center"
-            aria-label="Down"
+            type="button"
+            onClick={() => dispatch({ type: 'CHANGE_DIR', dir: 'DOWN' })}
+            className="w-12 h-9 rounded-lg bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 text-base font-bold flex items-center justify-center"
+            aria-label="Move down"
           >
             ▼
           </button>
           <button
-            onClick={() => changeDirection('RIGHT')}
-            className="w-12 h-9 rounded-lg bg-slate-900 border border-slate-700 active:bg-slate-700 text-slate-200 text-base font-bold flex items-center justify-center"
-            aria-label="Right"
+            type="button"
+            onClick={() => dispatch({ type: 'CHANGE_DIR', dir: 'RIGHT' })}
+            className="w-12 h-9 rounded-lg bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 text-base font-bold flex items-center justify-center"
+            aria-label="Move right"
           >
             ▶
           </button>
@@ -300,13 +390,29 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
    ========================================================================= */
 
 const WORD_POOL = [
-  'DOCKER', 'ZIMAOS', 'SERVER', 'TUNNEL', 'DIRECT',
-  'PACKET', 'CIPHER', 'PYTHON', 'SECURE', 'UPTIME',
+  'DOCKER',
+  'ZIMAOS',
+  'SERVER',
+  'TUNNEL',
+  'DIRECT',
+  'PACKET',
+  'CIPHER',
+  'PYTHON',
+  'SECURE',
+  'UPTIME',
 ];
 
+function shuffleWords(words: string[]): string[] {
+  const arr = [...words];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 function generateGameState() {
-  const shuffled = [...WORD_POOL].sort(() => 0.5 - Math.random());
-  const selected = shuffled.slice(0, 5);
+  const selected = shuffleWords(WORD_POOL).slice(0, 5);
   const chosen = selected[Math.floor(Math.random() * selected.length)];
   return { candidates: selected, secretWord: chosen };
 }
@@ -316,6 +422,16 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
   const [attemptsLeft, setAttemptsLeft] = useState(4);
   const [history, setHistory] = useState<Array<{ word: string; likeness: number }>>([]);
   const [gameState, setGameState] = useState<'PLAYING' | 'WON' | 'LOST'>('PLAYING');
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'q') {
+        onExit();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onExit]);
 
   const initGame = () => {
     setGameSetup(generateGameState());
@@ -336,8 +452,7 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
     if (gameState !== 'PLAYING') return;
 
     const likeness = calculateLikeness(word, secretWord);
-    const newHistory = [...history, { word, likeness }];
-    setHistory(newHistory);
+    setHistory((prev) => [...prev, { word, likeness }]);
 
     if (word === secretWord) {
       setGameState('WON');
@@ -351,25 +466,25 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center p-2 text-slate-300 font-mono text-xs select-none">
-      <div className="w-full max-w-sm flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
-        <span className="text-cyan-400 font-bold">{'// CYBER_DECRYPT_V1.0'}</span>
-        <div className="flex items-center gap-2">
-          <span className="text-amber-400">ATTEMPTS: {attemptsLeft}/4</span>
+    <div className="flex flex-col items-center justify-center p-2 text-[#1f242d] dark:text-slate-300 font-mono text-xs select-none">
+      <div className="w-full max-w-sm flex items-center justify-between mb-3 border-b border-[#b8b1a3] dark:border-slate-800 pb-2">
+        <span className="text-[#0e5a8a] dark:text-sky-400 font-semibold">{'// CYBER_DECRYPT_V1.0'}</span>
+        <div className="flex items-center gap-2 tabular-nums">
+          <span className="text-amber-800 dark:text-amber-300">ATTEMPTS: {attemptsLeft}/4</span>
           <button
+            type="button"
             onClick={onExit}
-            className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] text-slate-400 hover:text-white cursor-pointer"
+            className="px-2 py-0.5 rounded bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[11px] text-[#1f242d] dark:text-slate-300 cursor-pointer"
           >
             Exit (Q)
           </button>
         </div>
       </div>
 
-      <p className="text-slate-400 text-center mb-3">
-        Determine the encryption password from the memory buffer.
+      <p className="text-[#4b515c] dark:text-slate-400 text-center mb-3">
+        Match the 6-character password from the memory buffer using position likeness.
       </p>
 
-      {/* Memory Dump Words */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-sm mb-4">
         {candidates.map((word, idx) => {
           const hexAddress = `0x${(0xf400 + idx * 0x18).toString(16).toUpperCase()}`;
@@ -377,52 +492,61 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
 
           return (
             <button
+              type="button"
               key={word}
               disabled={isGuessed || gameState !== 'PLAYING'}
               onClick={() => handleGuess(word)}
-              className={`p-2 rounded-lg border text-left flex items-center justify-between font-mono text-xs transition-all ${
+              className={`p-2 rounded-lg border text-left flex items-center justify-between font-mono text-xs transition-colors ${
                 isGuessed
-                  ? 'bg-slate-950/40 border-slate-900 text-slate-600 line-through'
-                  : 'bg-slate-900/90 border-slate-800 hover:border-cyan-500/60 hover:bg-slate-800 text-white cursor-pointer active:scale-95'
+                  ? 'bg-[#cfc9bc]/50 dark:bg-slate-950/40 border-[#b8b1a3]/60 dark:border-slate-900 text-[#707580] dark:text-slate-500 line-through cursor-not-allowed'
+                  : 'bg-[#d8d3c8] dark:bg-slate-900 border-[#b8b1a3] dark:border-slate-800 hover:border-[#0e5a8a] dark:hover:border-sky-500/60 hover:bg-[#cfc9bc] dark:hover:bg-slate-800 text-[#1f242d] dark:text-white cursor-pointer'
               }`}
             >
-              <span className="text-slate-500">{hexAddress}</span>
-              <span className="font-bold text-cyan-300 tracking-wider">[{word}]</span>
+              <span className="text-[#4b515c] dark:text-slate-400">{hexAddress}</span>
+              <span className="font-semibold text-[#0e5a8a] dark:text-sky-300 tracking-wider">
+                [{word}]
+              </span>
             </button>
           );
         })}
       </div>
 
-      {/* Likeness Log */}
-      <div className="w-full max-w-sm min-h-[70px] p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 mb-3 space-y-1">
-        <p className="text-[10px] text-slate-500 uppercase tracking-wide">Analysis Log:</p>
+      <div className="w-full max-w-sm min-h-[70px] p-2.5 rounded-lg bg-[#d8d3c8] dark:bg-[#0b0f19] border border-[#b8b1a3] dark:border-slate-800 mb-3 space-y-1">
+        <p className="text-[10px] text-[#4b515c] dark:text-slate-400 uppercase tracking-wide">
+          Analysis Log:
+        </p>
         {history.length === 0 ? (
-          <p className="text-slate-600 italic">Select a word from the memory address table...</p>
+          <p className="text-[#636873] dark:text-slate-500 italic">Select a candidate from the memory table...</p>
         ) : (
-          history.map((h, i) => (
-            <div key={i} className="flex justify-between text-xs">
-              <span className="text-slate-300">{h.word}</span>
-              <span className="text-amber-400">Likeness={h.likeness}/6</span>
+          history.map((h) => (
+            <div key={h.word} className="flex justify-between text-xs tabular-nums">
+              <span className="text-[#1f242d] dark:text-slate-300">{h.word}</span>
+              <span className="text-amber-800 dark:text-amber-300">Likeness={h.likeness}/6</span>
             </div>
           ))
         )}
       </div>
 
-      {/* Game State Banner */}
       {gameState === 'WON' && (
-        <div className="w-full max-w-sm p-3 rounded-lg bg-emerald-950/60 border border-emerald-800/80 text-center animate-fadeIn">
-          <p className="text-emerald-400 font-bold">[ACCESS GRANTED: ROOT ACCESS UNLOCKED]</p>
-          <p className="text-xs text-slate-300 mt-1">Homelab memory decrypted successfully.</p>
+        <div className="w-full max-w-sm p-3 rounded-lg bg-emerald-200/60 dark:bg-emerald-950/60 border border-emerald-500/40 dark:border-emerald-800/80 text-center animate-fadeIn">
+          <p className="text-emerald-900 dark:text-emerald-400 font-semibold">
+            [ACCESS GRANTED: KEY MATCHED]
+          </p>
+          <p className="text-xs text-[#1f242d] dark:text-slate-300 mt-1">
+            Memory buffer decrypted successfully.
+          </p>
           <div className="mt-2 flex justify-center gap-2">
             <button
+              type="button"
               onClick={initGame}
-              className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-xs cursor-pointer"
+              className="px-3 py-1 bg-emerald-700 hover:bg-emerald-600 text-white font-semibold rounded text-xs cursor-pointer"
             >
               Play Again
             </button>
             <button
+              type="button"
               onClick={onExit}
-              className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded text-xs border border-slate-700 cursor-pointer"
+              className="px-3 py-1 bg-[#d8d3c8] dark:bg-slate-900 text-[#1f242d] dark:text-slate-300 rounded text-xs border border-[#b8b1a3] dark:border-slate-700 cursor-pointer"
             >
               Back to CLI
             </button>
@@ -431,12 +555,17 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
       )}
 
       {gameState === 'LOST' && (
-        <div className="w-full max-w-sm p-3 rounded-lg bg-rose-950/60 border border-rose-800/80 text-center animate-fadeIn">
-          <p className="text-rose-400 font-bold">[TERMINAL LOCKED - ACCESS DENIED]</p>
-          <p className="text-xs text-slate-300 mt-1">Target key was: {secretWord}</p>
+        <div className="w-full max-w-sm p-3 rounded-lg bg-rose-200/70 dark:bg-rose-950/60 border border-rose-400/60 dark:border-rose-800/80 text-center animate-fadeIn">
+          <p className="text-rose-900 dark:text-rose-400 font-semibold">
+            [TERMINAL LOCKED - ACCESS DENIED]
+          </p>
+          <p className="text-xs text-[#1f242d] dark:text-slate-300 mt-1">
+            Target key was: {secretWord}
+          </p>
           <button
+            type="button"
             onClick={initGame}
-            className="mt-2 px-3 py-1 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded text-xs cursor-pointer"
+            className="mt-2 px-3 py-1 bg-rose-700 hover:bg-rose-600 text-white font-semibold rounded text-xs cursor-pointer"
           >
             Retry Decryption
           </button>

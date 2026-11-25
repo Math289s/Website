@@ -2,5 +2,10 @@ node_modules
 .next
 .git
 .gitignore
+.agents
 .env*.local
+*.Zone.Identifier
+.DS_Store
 README.md
+Dockerfile
+docker-compose.yml
