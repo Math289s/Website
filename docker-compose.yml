@@ -5,3 +5,6 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    environment:
+      - DIRECTUS_URL=${DIRECTUS_URL:-http://192.168.0.195:8055}
+      - CONTACT_WEBHOOK_URL=${CONTACT_WEBHOOK_URL:-}

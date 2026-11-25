@@ -223,11 +223,11 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
   const isFinished = state.status === 'GAME_OVER' || state.status === 'WON';
 
   return (
-    <div className="flex flex-col items-center justify-center p-2 text-[#1f242d] dark:text-slate-300 font-mono select-none">
+    <div className="flex flex-col items-center justify-center p-2 text-[#181c24] dark:text-slate-300 font-mono select-none">
       <div className="w-full max-w-sm flex items-center justify-between text-xs mb-2 px-1">
         <div className="flex items-center gap-3 tabular-nums">
           <span className="text-emerald-800 dark:text-emerald-400 font-semibold">SCORE: {state.score}</span>
-          <span className="text-[#4b515c] dark:text-slate-400">HI: {displayHighScore}</span>
+          <span className="text-[#3b414c] dark:text-slate-400">HI: {displayHighScore}</span>
         </div>
         <div className="flex items-center gap-2">
           {state.status === 'READY' ? (
@@ -242,7 +242,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
             <button
               type="button"
               onClick={() => dispatch({ type: 'TOGGLE_PAUSE' })}
-              className="px-2 py-0.5 rounded bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[11px] text-[#1f242d] dark:text-slate-300 cursor-pointer"
+              className="px-2 py-0.5 rounded bg-[#c1baa9] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700 text-[11px] text-[#181c24] dark:text-slate-300 cursor-pointer"
             >
               {state.status === 'PAUSED' ? 'Resume' : 'Pause'}
             </button>
@@ -260,7 +260,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
       <div
         role="grid"
         aria-label="Snake game board"
-        className="relative bg-[#d8d3c8] dark:bg-[#0b0f19] border border-[#b8b1a3] dark:border-slate-800 rounded-lg p-1.5 shadow-inner"
+        className="relative bg-[#cbc5b8] dark:bg-[#0b0f19] border border-[#a69e8e] dark:border-slate-800 rounded-lg p-1.5 shadow-inner"
         style={{
           display: 'grid',
           gridTemplateColumns: `repeat(${GRID_W}, minmax(0, 1fr))`,
@@ -275,10 +275,10 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
             const isBody = state.snake.slice(1).some((s) => s.x === x && s.y === y);
             const isFood = state.food.x === x && state.food.y === y;
 
-            let cellClass = 'bg-[#cfc9bc]/70 dark:bg-slate-900/50';
+            let cellClass = 'bg-[#c1baa9]/70 dark:bg-slate-900/50';
             if (isHead) cellClass = 'bg-emerald-700 dark:bg-emerald-400';
             else if (isBody) cellClass = 'bg-emerald-600/80 dark:bg-emerald-600/80';
-            else if (isFood) cellClass = 'bg-[#0e5a8a] dark:bg-sky-400';
+            else if (isFood) cellClass = 'bg-[#0b4c75] dark:bg-sky-400';
 
             return (
               <div
@@ -290,11 +290,11 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
         )}
 
         {state.status === 'READY' && (
-          <div className="absolute inset-0 bg-[#e3dfd5]/92 dark:bg-[#0b0f19]/88 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10 animate-fadeIn">
+          <div className="absolute inset-0 bg-[#d8d3c7]/92 dark:bg-[#0b0f19]/88 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10 animate-fadeIn">
             <span className="text-emerald-800 dark:text-emerald-400 font-semibold text-sm tracking-wider mb-1">
               [READY TO PLAY]
             </span>
-            <p className="text-[11px] text-[#4b515c] dark:text-slate-400 text-center mb-3">
+            <p className="text-[11px] text-[#3b414c] dark:text-slate-400 text-center mb-3">
               Use Arrow keys, WASD, or D-pad to steer
             </p>
             <button
@@ -308,12 +308,12 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
         )}
 
         {state.status === 'PAUSED' && (
-          <div className="absolute inset-0 bg-[#e3dfd5]/90 dark:bg-[#0b0f19]/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10">
+          <div className="absolute inset-0 bg-[#d8d3c7]/90 dark:bg-[#0b0f19]/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10">
             <span className="text-amber-800 dark:text-amber-300 font-semibold text-sm mb-2">[PAUSED]</span>
             <button
               type="button"
               onClick={() => dispatch({ type: 'TOGGLE_PAUSE' })}
-              className="px-4 py-1.5 rounded-md bg-[#1f242d] dark:bg-slate-800 text-[#e3dfd5] dark:text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-1.5 rounded-md bg-[#181c24] dark:bg-slate-800 text-[#d8d3c7] dark:text-white text-xs font-semibold cursor-pointer"
             >
               Resume (Space)
             </button>
@@ -321,7 +321,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
         )}
 
         {isFinished && (
-          <div className="absolute inset-0 bg-[#e3dfd5]/92 dark:bg-[#0b0f19]/88 backdrop-blur-sm flex flex-col items-center justify-center p-4 rounded-lg z-10">
+          <div className="absolute inset-0 bg-[#d8d3c7]/92 dark:bg-[#0b0f19]/88 backdrop-blur-sm flex flex-col items-center justify-center p-4 rounded-lg z-10">
             <span
               className={`font-semibold text-base mb-1 ${
                 state.status === 'WON'
@@ -331,7 +331,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
             >
               {state.status === 'WON' ? '[GRID CLEARED]' : '[GAME OVER]'}
             </span>
-            <p className="text-xs text-[#4b515c] dark:text-slate-400 mb-3 tabular-nums">
+            <p className="text-xs text-[#3b414c] dark:text-slate-400 mb-3 tabular-nums">
               Final Score: {state.score}
             </p>
             <button
@@ -349,7 +349,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
         <button
           type="button"
           onClick={() => dispatch({ type: 'CHANGE_DIR', dir: 'UP' })}
-          className="w-12 h-9 rounded-lg bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 text-base font-bold flex items-center justify-center"
+          className="w-12 h-9 rounded-lg bg-[#c1baa9] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700 text-[#181c24] dark:text-slate-200 text-base font-bold flex items-center justify-center"
           aria-label="Move up"
         >
           ▲
@@ -358,7 +358,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
           <button
             type="button"
             onClick={() => dispatch({ type: 'CHANGE_DIR', dir: 'LEFT' })}
-            className="w-12 h-9 rounded-lg bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 text-base font-bold flex items-center justify-center"
+            className="w-12 h-9 rounded-lg bg-[#c1baa9] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700 text-[#181c24] dark:text-slate-200 text-base font-bold flex items-center justify-center"
             aria-label="Move left"
           >
             ◀
@@ -366,7 +366,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
           <button
             type="button"
             onClick={() => dispatch({ type: 'CHANGE_DIR', dir: 'DOWN' })}
-            className="w-12 h-9 rounded-lg bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 text-base font-bold flex items-center justify-center"
+            className="w-12 h-9 rounded-lg bg-[#c1baa9] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700 text-[#181c24] dark:text-slate-200 text-base font-bold flex items-center justify-center"
             aria-label="Move down"
           >
             ▼
@@ -374,7 +374,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
           <button
             type="button"
             onClick={() => dispatch({ type: 'CHANGE_DIR', dir: 'RIGHT' })}
-            className="w-12 h-9 rounded-lg bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 text-base font-bold flex items-center justify-center"
+            className="w-12 h-9 rounded-lg bg-[#c1baa9] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700 text-[#181c24] dark:text-slate-200 text-base font-bold flex items-center justify-center"
             aria-label="Move right"
           >
             ▶
@@ -466,22 +466,22 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center p-2 text-[#1f242d] dark:text-slate-300 font-mono text-xs select-none">
-      <div className="w-full max-w-sm flex items-center justify-between mb-3 border-b border-[#b8b1a3] dark:border-slate-800 pb-2">
-        <span className="text-[#0e5a8a] dark:text-sky-400 font-semibold">{'// CYBER_DECRYPT_V1.0'}</span>
+    <div className="flex flex-col items-center justify-center p-2 text-[#181c24] dark:text-slate-300 font-mono text-xs select-none">
+      <div className="w-full max-w-sm flex items-center justify-between mb-3 border-b border-[#a69e8e] dark:border-slate-800 pb-2">
+        <span className="text-[#0b4c75] dark:text-sky-400 font-semibold">{'// CYBER_DECRYPT_V1.0'}</span>
         <div className="flex items-center gap-2 tabular-nums">
           <span className="text-amber-800 dark:text-amber-300">ATTEMPTS: {attemptsLeft}/4</span>
           <button
             type="button"
             onClick={onExit}
-            className="px-2 py-0.5 rounded bg-[#cfc9bc] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700 text-[11px] text-[#1f242d] dark:text-slate-300 cursor-pointer"
+            className="px-2 py-0.5 rounded bg-[#c1baa9] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700 text-[11px] text-[#181c24] dark:text-slate-300 cursor-pointer"
           >
             Exit (Q)
           </button>
         </div>
       </div>
 
-      <p className="text-[#4b515c] dark:text-slate-400 text-center mb-3">
+      <p className="text-[#3b414c] dark:text-slate-400 text-center mb-3">
         Match the 6-character password from the memory buffer using position likeness.
       </p>
 
@@ -498,12 +498,12 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
               onClick={() => handleGuess(word)}
               className={`p-2 rounded-lg border text-left flex items-center justify-between font-mono text-xs transition-colors ${
                 isGuessed
-                  ? 'bg-[#cfc9bc]/50 dark:bg-slate-950/40 border-[#b8b1a3]/60 dark:border-slate-900 text-[#707580] dark:text-slate-500 line-through cursor-not-allowed'
-                  : 'bg-[#d8d3c8] dark:bg-slate-900 border-[#b8b1a3] dark:border-slate-800 hover:border-[#0e5a8a] dark:hover:border-sky-500/60 hover:bg-[#cfc9bc] dark:hover:bg-slate-800 text-[#1f242d] dark:text-white cursor-pointer'
+                  ? 'bg-[#c1baa9]/50 dark:bg-slate-950/40 border-[#a69e8e]/60 dark:border-slate-900 text-[#707580] dark:text-slate-500 line-through cursor-not-allowed'
+                  : 'bg-[#cbc5b8] dark:bg-slate-900 border-[#a69e8e] dark:border-slate-800 hover:border-[#0b4c75] dark:hover:border-sky-500/60 hover:bg-[#c1baa9] dark:hover:bg-slate-800 text-[#181c24] dark:text-white cursor-pointer'
               }`}
             >
-              <span className="text-[#4b515c] dark:text-slate-400">{hexAddress}</span>
-              <span className="font-semibold text-[#0e5a8a] dark:text-sky-300 tracking-wider">
+              <span className="text-[#3b414c] dark:text-slate-400">{hexAddress}</span>
+              <span className="font-semibold text-[#0b4c75] dark:text-sky-300 tracking-wider">
                 [{word}]
               </span>
             </button>
@@ -511,8 +511,8 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
         })}
       </div>
 
-      <div className="w-full max-w-sm min-h-[70px] p-2.5 rounded-lg bg-[#d8d3c8] dark:bg-[#0b0f19] border border-[#b8b1a3] dark:border-slate-800 mb-3 space-y-1">
-        <p className="text-[10px] text-[#4b515c] dark:text-slate-400 uppercase tracking-wide">
+      <div className="w-full max-w-sm min-h-[70px] p-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0b0f19] border border-[#a69e8e] dark:border-slate-800 mb-3 space-y-1">
+        <p className="text-[10px] text-[#3b414c] dark:text-slate-400 uppercase tracking-wide">
           Analysis Log:
         </p>
         {history.length === 0 ? (
@@ -520,7 +520,7 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
         ) : (
           history.map((h) => (
             <div key={h.word} className="flex justify-between text-xs tabular-nums">
-              <span className="text-[#1f242d] dark:text-slate-300">{h.word}</span>
+              <span className="text-[#181c24] dark:text-slate-300">{h.word}</span>
               <span className="text-amber-800 dark:text-amber-300">Likeness={h.likeness}/6</span>
             </div>
           ))
@@ -532,7 +532,7 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
           <p className="text-emerald-900 dark:text-emerald-400 font-semibold">
             [ACCESS GRANTED: KEY MATCHED]
           </p>
-          <p className="text-xs text-[#1f242d] dark:text-slate-300 mt-1">
+          <p className="text-xs text-[#181c24] dark:text-slate-300 mt-1">
             Memory buffer decrypted successfully.
           </p>
           <div className="mt-2 flex justify-center gap-2">
@@ -546,7 +546,7 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
             <button
               type="button"
               onClick={onExit}
-              className="px-3 py-1 bg-[#d8d3c8] dark:bg-slate-900 text-[#1f242d] dark:text-slate-300 rounded text-xs border border-[#b8b1a3] dark:border-slate-700 cursor-pointer"
+              className="px-3 py-1 bg-[#cbc5b8] dark:bg-slate-900 text-[#181c24] dark:text-slate-300 rounded text-xs border border-[#a69e8e] dark:border-slate-700 cursor-pointer"
             >
               Back to CLI
             </button>
@@ -559,7 +559,7 @@ export function CyberHack({ onExit }: { onExit: () => void }) {
           <p className="text-rose-900 dark:text-rose-400 font-semibold">
             [TERMINAL LOCKED - ACCESS DENIED]
           </p>
-          <p className="text-xs text-[#1f242d] dark:text-slate-300 mt-1">
+          <p className="text-xs text-[#181c24] dark:text-slate-300 mt-1">
             Target key was: {secretWord}
           </p>
           <button

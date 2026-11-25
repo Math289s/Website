@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#d8d3c8' },
+    { media: '(prefers-color-scheme: light)', color: '#cbc5b8' },
     { media: '(prefers-color-scheme: dark)', color: '#0b0f19' },
   ],
   colorScheme: 'dark light',
@@ -30,23 +30,24 @@ export const metadata: Metadata = {
     template: '%s | Mathias Hessellund',
   },
   description:
-    'Portfolio of Mathias Hessellund, a Software Engineering student in Denmark (SDU) building full-stack web apps with TypeScript, Next.js, C#, Python, cryptography, and low-power self-hosted Docker infrastructure.',
+    'Portfolio of Mathias Hessellund, a 3rd-semester Software Engineering student in Odense, Denmark (SDU) building C# microservices on Kubernetes with Elasticsearch & Kibana, Next.js apps, and self-hosted infrastructure.',
   keywords: [
     'Mathias Hessellund',
     'Hessellund',
     'hessellund.dk',
-    'Software Engineering Student Denmark',
-    'Homelab',
-    'Next.js Developer',
+    'Software Engineering Student Odense',
+    'SDU Odense',
     'University of Southern Denmark',
-    'SDU',
+    'C# Microservices',
+    'Elasticsearch',
+    'Kibana',
+    'Kubernetes',
+    'Next.js Developer',
     'TypeScript',
-    'C#',
     'Python',
     'Docker',
+    'Homelab',
     'Cryptography',
-    'Cybersecurity',
-    'Self-Hosting',
   ],
   authors: [{ name: 'Mathias Hessellund', url: 'https://hessellund.dk' }],
   creator: 'Mathias Hessellund',
@@ -151,13 +152,18 @@ export default function RootLayout({
         },
         address: {
           '@type': 'PostalAddress',
+          addressLocality: 'Odense',
           addressCountry: 'DK',
         },
         knowsAbout: [
+          'C#',
+          'Elasticsearch',
+          'Kibana',
+          'Kubernetes',
+          'Microservices',
           'Next.js',
           'React',
           'TypeScript',
-          'C#',
           'Python',
           'Docker',
           'Cryptography',
@@ -181,7 +187,7 @@ export default function RootLayout({
 
         {/* Umami Analytics (GDPR Compliant - Cookieless) */}
         <Script
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           src="https://stats.hessellund.dk/script.js"
           data-website-id="804704dd-4b51-4941-b214-cf8e136af12a"
         />

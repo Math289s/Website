@@ -2,11 +2,11 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #d8d3c8;
-  --foreground: #1f242d;
-  --surface: #e3dfd5;
-  --surface-muted: #cfc9bc;
-  --border-subtle: rgba(31, 36, 45, 0.14);
+  --background: #cbc5b8;
+  --foreground: #181c24;
+  --surface: #d8d3c7;
+  --surface-muted: #c1baa9;
+  --border-subtle: rgba(24, 28, 36, 0.16);
 }
 
 .dark {
@@ -36,8 +36,8 @@ body {
 .surface-atmosphere {
   background-image: radial-gradient(
     ellipse 85% 45% at 50% -10%,
-    rgba(14, 116, 144, 0.08),
-    rgba(67, 56, 202, 0.03) 45%,
+    rgba(11, 76, 117, 0.09),
+    rgba(67, 56, 202, 0.04) 45%,
     transparent 75%
   );
 }
@@ -53,7 +53,7 @@ body {
 
 /* Faint hero dot matrix */
 .hero-dot-matrix {
-  background-image: radial-gradient(rgba(31, 36, 45, 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(24, 28, 36, 0.16) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -104,6 +104,12 @@ body {
 .animate-packet {
   stroke-dasharray: 6 6;
   animation: packetFlow 0.7s linear infinite;
+}
+
+/* Defer offscreen layout/paint cost on lower sections while preserving accurate scroll offsets */
+.section-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 580px;
 }
 
 @media (prefers-reduced-motion: reduce) {

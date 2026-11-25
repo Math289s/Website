@@ -172,31 +172,31 @@ export default function HomelabSimulator({
   }, [externalScenario]);
 
   return (
-    <div className="rounded-2xl border border-[#b8b1a3] dark:border-slate-800 bg-[#e3dfd5] dark:bg-[#111827]/95 overflow-hidden shadow-sm dark:shadow-xl dark:shadow-black/30">
+    <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7] dark:bg-[#111827]/95 overflow-hidden shadow-sm dark:shadow-xl dark:shadow-black/30">
       {/* Top Bar */}
-      <div className="px-5 py-3.5 border-b border-[#b8b1a3] dark:border-slate-800 bg-[#cfc9bc] dark:bg-[#0d1320] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3.5 border-b border-[#a69e8e] dark:border-slate-800 bg-[#c1baa9] dark:bg-[#0d1320] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#1f242d] text-[#e3dfd5] dark:bg-sky-500/20 dark:text-sky-300 font-semibold">
+          <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 font-semibold">
             LIVE TOPOLOGY SIMULATOR
           </span>
-          <span className="text-xs text-[#4b515c] dark:text-slate-400 hidden sm:inline">
+          <span className="text-xs text-[#3b414c] dark:text-slate-400 hidden sm:inline">
             Interactive model of how my ZimaOS homelab serves hessellund.dk
           </span>
         </div>
 
         <div className="flex items-center gap-4 font-mono text-xs tabular-nums">
-          <span className="text-[#1f242d] dark:text-slate-200">
-            DRAW: <strong className="text-[#0e5a8a] dark:text-sky-400">{activeScenario.watts}</strong>
+          <span className="text-[#181c24] dark:text-slate-200">
+            DRAW: <strong className="text-[#0b4c75] dark:text-sky-400">{activeScenario.watts}</strong>
           </span>
-          <span className="text-[#1f242d] dark:text-slate-200">
+          <span className="text-[#181c24] dark:text-slate-200">
             RESP: <strong className="text-indigo-800 dark:text-indigo-300">{activeScenario.latency}</strong>
           </span>
         </div>
       </div>
 
       {/* Scenario Controls */}
-      <div className="px-5 py-3 border-b border-[#b8b1a3] dark:border-slate-800 flex flex-wrap items-center gap-2 bg-[#d8d3c8]/60 dark:bg-[#0b0f19]/60">
-        <span className="font-mono text-[11px] uppercase text-[#4b515c] dark:text-slate-400 mr-1">
+      <div className="px-5 py-3 border-b border-[#a69e8e] dark:border-slate-800 flex flex-wrap items-center gap-2 bg-[#cbc5b8]/60 dark:bg-[#0b0f19]/60">
+        <span className="font-mono text-[11px] uppercase text-[#3b414c] dark:text-slate-400 mr-1">
           Simulate:
         </span>
         {(['http', 'deploy', 'probe', 'idle'] as const).map((key) => {
@@ -212,8 +212,8 @@ export default function HomelabSimulator({
                 active
                   ? isProbe
                     ? 'bg-rose-800 text-rose-50 dark:bg-rose-500/20 dark:text-rose-300 border border-rose-800 dark:border-rose-400/50'
-                    : 'bg-[#1f242d] text-[#e3dfd5] dark:bg-sky-500/20 dark:text-sky-300 border border-[#1f242d] dark:border-sky-400/50'
-                  : 'bg-[#e3dfd5] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-800 text-[#1f242d] dark:text-slate-300 hover:bg-[#cfc9bc] dark:hover:bg-slate-800'
+                    : 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/50'
+                  : 'bg-[#d8d3c7] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-800 text-[#181c24] dark:text-slate-300 hover:bg-[#c1baa9] dark:hover:bg-slate-800'
               }`}
             >
               {SCENARIOS[key].label}
@@ -224,12 +224,12 @@ export default function HomelabSimulator({
 
       {/* Interactive SVG Packet Flow Diagram */}
       <div className="p-5 sm:p-6 space-y-6">
-        <div className="rounded-xl border border-[#b8b1a3] dark:border-slate-800 bg-[#d8d3c8] dark:bg-[#0b0f19] p-4 sm:p-6 overflow-x-auto">
+        <div className="rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#cbc5b8] dark:bg-[#0b0f19] p-4 sm:p-6 overflow-x-auto">
           <div className="min-w-[600px] grid grid-cols-11 items-center gap-2 text-center font-mono">
             {/* Node 1: Visitor / Scanner */}
-            <div className="col-span-2 p-3 rounded-xl border border-[#b8b1a3] dark:border-slate-700 bg-[#e3dfd5] dark:bg-[#111827]">
-              <p className="text-[10px] uppercase text-[#4b515c] dark:text-slate-400">Client</p>
-              <p className="text-xs font-semibold text-[#1f242d] dark:text-white mt-0.5">
+            <div className="col-span-2 p-3 rounded-xl border border-[#a69e8e] dark:border-slate-700 bg-[#d8d3c7] dark:bg-[#111827]">
+              <p className="text-[10px] uppercase text-[#3b414c] dark:text-slate-400">Client</p>
+              <p className="text-xs font-semibold text-[#181c24] dark:text-white mt-0.5">
                 {scenario === 'probe' ? 'WAN Scanner' : scenario === 'deploy' ? 'GitHub Push' : 'Browser / Agent'}
               </p>
             </div>
@@ -248,7 +248,7 @@ export default function HomelabSimulator({
                     activeScenario.tunnelBlocked
                       ? 'text-rose-600 dark:text-rose-400 animate-packet'
                       : activeScenario.edgeActive
-                      ? 'text-[#0e5a8a] dark:text-sky-400 animate-packet'
+                      ? 'text-[#0b4c75] dark:text-sky-400 animate-packet'
                       : 'text-[#9a9385] dark:text-slate-700'
                   }
                 />
@@ -261,14 +261,14 @@ export default function HomelabSimulator({
                 activeScenario.tunnelBlocked
                   ? 'border-rose-600/60 bg-rose-200/40 dark:border-rose-500/50 dark:bg-rose-950/30'
                   : activeScenario.edgeActive
-                  ? 'border-[#0e5a8a] dark:border-sky-400/60 bg-[#cfc9bc] dark:bg-sky-950/25'
-                  : 'border-[#b8b1a3] dark:border-slate-700 bg-[#e3dfd5] dark:bg-[#111827]'
+                  ? 'border-[#0b4c75] dark:border-sky-400/60 bg-[#c1baa9] dark:bg-sky-950/25'
+                  : 'border-[#a69e8e] dark:border-slate-700 bg-[#d8d3c7] dark:bg-[#111827]'
               }`}
             >
-              <p className="text-[10px] uppercase text-[#4b515c] dark:text-slate-400">
+              <p className="text-[10px] uppercase text-[#3b414c] dark:text-slate-400">
                 {activeScenario.tunnelBlocked ? 'Home Gateway' : 'Edge Tunnel'}
               </p>
-              <p className="text-xs font-semibold text-[#1f242d] dark:text-white mt-0.5">
+              <p className="text-xs font-semibold text-[#181c24] dark:text-white mt-0.5">
                 {activeScenario.tunnelBlocked ? 'Dropped (0 Ports)' : 'Cloudflare Zero Trust'}
               </p>
             </div>
@@ -298,12 +298,12 @@ export default function HomelabSimulator({
             <div
               className={`col-span-2 p-3 rounded-xl border transition-colors ${
                 activeScenario.hostActive
-                  ? 'border-[#0e5a8a]/50 dark:border-sky-500/40 bg-[#e3dfd5] dark:bg-[#111827]'
-                  : 'border-[#b8b1a3] dark:border-slate-700 bg-[#e3dfd5] dark:bg-[#111827]'
+                  ? 'border-[#0b4c75]/50 dark:border-sky-500/40 bg-[#d8d3c7] dark:bg-[#111827]'
+                  : 'border-[#a69e8e] dark:border-slate-700 bg-[#d8d3c7] dark:bg-[#111827]'
               }`}
             >
-              <p className="text-[10px] uppercase text-[#0e5a8a] dark:text-sky-400">ZimaOS Host</p>
-              <p className="text-xs font-semibold text-[#1f242d] dark:text-white mt-0.5">
+              <p className="text-[10px] uppercase text-[#0b4c75] dark:text-sky-400">ZimaOS Host</p>
+              <p className="text-xs font-semibold text-[#181c24] dark:text-white mt-0.5">
                 OptiPlex 7020
               </p>
             </div>
@@ -331,19 +331,19 @@ export default function HomelabSimulator({
             <div
               className={`col-span-2 p-3 rounded-xl border transition-colors ${
                 activeScenario.cmsActive || scenario === 'deploy'
-                  ? 'border-emerald-700/50 dark:border-emerald-400/50 bg-[#cfc9bc] dark:bg-emerald-950/20'
-                  : 'border-[#b8b1a3] dark:border-slate-700 bg-[#e3dfd5] dark:bg-[#111827]'
+                  ? 'border-emerald-700/50 dark:border-emerald-400/50 bg-[#c1baa9] dark:bg-emerald-950/20'
+                  : 'border-[#a69e8e] dark:border-slate-700 bg-[#d8d3c7] dark:bg-[#111827]'
               }`}
             >
-              <p className="text-[10px] uppercase text-[#4b515c] dark:text-slate-400">Private LAN</p>
-              <p className="text-xs font-semibold text-[#1f242d] dark:text-white mt-0.5">
+              <p className="text-[10px] uppercase text-[#3b414c] dark:text-slate-400">Private LAN</p>
+              <p className="text-xs font-semibold text-[#181c24] dark:text-white mt-0.5">
                 {scenario === 'deploy' ? 'Portainer CI/CD' : 'Directus + Docker'}
               </p>
             </div>
           </div>
 
-          <p className="mt-4 text-xs text-[#4b515c] dark:text-slate-300 text-center">
-            <span className="font-mono font-semibold text-[#0e5a8a] dark:text-sky-400 mr-2">
+          <p className="mt-4 text-xs text-[#3b414c] dark:text-slate-300 text-center">
+            <span className="font-mono font-semibold text-[#0b4c75] dark:text-sky-400 mr-2">
               [{activeScenario.badge}]
             </span>
             {activeScenario.summary}
@@ -353,12 +353,12 @@ export default function HomelabSimulator({
         {/* Lower Split: Container Inspector + Packet Event Log */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Clickable Containers */}
-          <div className="lg:col-span-7 rounded-xl border border-[#b8b1a3] dark:border-slate-800 bg-[#d8d3c8]/70 dark:bg-[#0d1320] p-4 space-y-3">
+          <div className="lg:col-span-7 rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#cbc5b8]/70 dark:bg-[#0d1320] p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[11px] uppercase text-[#4b515c] dark:text-slate-400">
+              <span className="font-mono text-[11px] uppercase text-[#3b414c] dark:text-slate-400">
                 Running Containers (click to inspect)
               </span>
-              <span className="font-mono text-[11px] text-[#0e5a8a] dark:text-sky-400">
+              <span className="font-mono text-[11px] text-[#0b4c75] dark:text-sky-400">
                 6 stacks
               </span>
             </div>
@@ -374,8 +374,8 @@ export default function HomelabSimulator({
                     onClick={() => setSelectedContainerId(container.id)}
                     className={`px-2.5 py-1 rounded-md font-mono text-xs border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#1f242d] text-[#e3dfd5] border-[#1f242d] dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-300'
-                        : 'bg-[#e3dfd5] dark:bg-slate-900 border-[#b8b1a3] dark:border-slate-800 text-[#1f242d] dark:text-slate-300 hover:bg-[#cfc9bc] dark:hover:bg-slate-800'
+                        ? 'bg-[#181c24] text-[#d8d3c7] border-[#181c24] dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-300'
+                        : 'bg-[#d8d3c7] dark:bg-slate-900 border-[#a69e8e] dark:border-slate-800 text-[#181c24] dark:text-slate-300 hover:bg-[#c1baa9] dark:hover:bg-slate-800'
                     }`}
                   >
                     {container.name}
@@ -384,28 +384,28 @@ export default function HomelabSimulator({
               })}
             </div>
 
-            <div className="p-3.5 rounded-lg bg-[#e3dfd5] dark:bg-[#111827] border border-[#b8b1a3] dark:border-slate-800 space-y-2">
+            <div className="p-3.5 rounded-lg bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e] dark:border-slate-800 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-[#1f242d] dark:text-white">
+                <span className="font-mono text-xs font-semibold text-[#181c24] dark:text-white">
                   {selectedContainer.name}
                 </span>
-                <span className="font-mono text-[11px] text-[#0e5a8a] dark:text-sky-400">
+                <span className="font-mono text-[11px] text-[#0b4c75] dark:text-sky-400">
                   {selectedContainer.exposure}
                 </span>
               </div>
-              <p className="text-xs font-medium text-[#1f242d] dark:text-slate-200">
+              <p className="text-xs font-medium text-[#181c24] dark:text-slate-200">
                 {selectedContainer.role}
               </p>
-              <p className="text-xs text-[#4b515c] dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-[#3b414c] dark:text-slate-400 leading-relaxed">
                 {selectedContainer.notes}
               </p>
             </div>
           </div>
 
           {/* Live Event Stream */}
-          <div className="lg:col-span-5 rounded-xl border border-[#b8b1a3] dark:border-slate-800 bg-[#d8d3c8]/70 dark:bg-[#0d1320] p-4 flex flex-col justify-between space-y-3 font-mono">
+          <div className="lg:col-span-5 rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#cbc5b8]/70 dark:bg-[#0d1320] p-4 flex flex-col justify-between space-y-3 font-mono">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] uppercase text-[#4b515c] dark:text-slate-400">
+              <span className="text-[11px] uppercase text-[#3b414c] dark:text-slate-400">
                 Telemetry Log
               </span>
               <span className="text-[11px] text-indigo-800 dark:text-indigo-400">
@@ -417,7 +417,7 @@ export default function HomelabSimulator({
               {activeScenario.logs.map((line) => (
                 <p
                   key={line}
-                  className="p-2 rounded bg-[#e3dfd5] dark:bg-[#111827] border border-[#b8b1a3]/80 dark:border-slate-800 text-[#1f242d] dark:text-slate-300 break-words"
+                  className="p-2 rounded bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e]/80 dark:border-slate-800 text-[#181c24] dark:text-slate-300 break-words"
                 >
                   {line}
                 </p>

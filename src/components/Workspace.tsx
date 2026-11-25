@@ -1,13 +1,37 @@
 'use client';
 
 import React, { useState, useEffect, useRef, ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { Project } from '@/lib/projects';
-import { TerminalSnake, CyberHack } from './TerminalGames';
-import { ArchitectureExplorer, CryptoHashLab } from './InteractiveWorkbench';
-import HomelabSimulator, { type SimScenario } from './HomelabSimulator';
-import CommandPalette, { type CommandItem } from './CommandPalette';
+import type { SimScenario } from './HomelabSimulator';
+import type { CanvasMode } from './HomelabCanvas3D';
+import type { CommandItem } from './CommandPalette';
 import ThemeToggle from './ThemeToggle';
+
+const AmbientBackground = dynamic(() => import('./AmbientBackground'), { ssr: false });
+const HomelabCanvas3D = dynamic(() => import('./HomelabCanvas3D'), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7] dark:bg-[#111827]/95 h-[495px] animate-pulse" />
+  ),
+});
+const HomelabSimulator = dynamic(() => import('./HomelabSimulator'), {
+  ssr: false,
+  loading: () => (
+    <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7] dark:bg-[#111827]/95 h-[460px]" />
+  ),
+});
+const ArchitectureExplorer = dynamic(
+  () => import('./InteractiveWorkbench').then((m) => m.ArchitectureExplorer),
+  { ssr: false }
+);
+const CryptoHashLab = dynamic(
+  () => import('./InteractiveWorkbench').then((m) => m.CryptoHashLab),
+  { ssr: false }
+);
+const InteractiveTerminal = dynamic(() => import('./InteractiveTerminal'), { ssr: false });
+const CommandPalette = dynamic(() => import('./CommandPalette'), { ssr: false });
 
 interface PortfolioProps {
   projectsData: Project[];
@@ -46,7 +70,7 @@ function RevealOnScroll({
           observer.unobserve(entry.target);
         }
       },
-      { threshold: 0.08 }
+      { threshold: 0.05, rootMargin: '80px' }
     );
 
     observer.observe(el);
@@ -57,8 +81,8 @@ function RevealOnScroll({
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+      className={`transition-all duration-300 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
       {children}
@@ -69,19 +93,19 @@ function RevealOnScroll({
 const skillsData = [
   {
     index: '01',
-    accent: 'text-[#0e5a8a] dark:text-sky-400',
-    category: 'Full-Stack Engineering',
+    accent: 'text-[#0b4c75] dark:text-sky-400',
+    category: 'Backend & Search Systems',
     description:
-      'Type-safe web applications, clean component systems, and predictable API boundaries.',
-    skills: ['TypeScript', 'Next.js 16', 'React 19', 'C# / .NET', 'Python', 'Tailwind CSS v4'],
+      'C# microservices, full-text indexing with Elasticsearch & Kibana, and TypeScript/Next.js APIs.',
+    skills: ['C# / .NET', 'Elasticsearch', 'Kibana', 'TypeScript', 'Next.js 16', 'Python'],
   },
   {
     index: '02',
     accent: 'text-indigo-800 dark:text-indigo-400',
-    category: 'Infrastructure & Homelab',
+    category: 'Containers & Homelab',
     description:
-      'Bare-metal Linux virtualization, containerized services, and automated webhook deployments.',
-    skills: ['Docker & Compose', 'ZimaOS / Linux', 'Portainer CI/CD', 'Cloudflare Zero Trust', 'Directus CMS', 'Jellyfin'],
+      'Kubernetes cluster workloads, Docker Compose stacks, and bare-metal ZimaOS deployments.',
+    skills: ['Kubernetes', 'Docker & Compose', 'ZimaOS / Linux', 'Portainer CI/CD', 'Cloudflare Zero Trust', 'Directus CMS'],
   },
   {
     index: '03',
@@ -89,15 +113,15 @@ const skillsData = [
     category: 'Systems & Security',
     description:
       'Cryptographic hashing, network isolation, reverse proxies, and low-wattage hardware tuning.',
-    skills: ['Cryptography', 'Hashing Algorithms', 'Reverse Proxies', 'Power Tuning (~12W)', 'DNS Security', 'Webhooks'],
+    skills: ['Cryptography', 'Hashing Algorithms', 'Reverse Proxies', 'Power Tuning (~12W)', 'DNS Security', 'React 19'],
   },
 ];
 
 const engineeringPrinciples = [
   {
     index: '01',
-    title: 'Own the Stack End-to-End',
-    body: 'Studying software engineering at SDU while running bare-metal services at home teaches what happens beneath frameworks—from DNS and TLS to Linux C-states.',
+    title: 'SDU Software Engineering · 3rd Sem',
+    body: 'Living and studying in Odense while building distributed C# microservices (Elasticsearch, Kibana, Kubernetes) alongside full-stack TypeScript web apps.',
   },
   {
     index: '02',
@@ -146,11 +170,26 @@ function getProjectNotes(project: Project): string[] {
   ];
 }
 
-interface HistoryEntry {
-  id: number;
-  command: string;
-  output: ReactNode;
-}
+const KONAMI_SEQUENCE = [
+  'arrowup',
+  'arrowup',
+  'arrowdown',
+  'arrowdown',
+  'arrowleft',
+  'arrowright',
+  'arrowleft',
+  'arrowright',
+  'b',
+  'a',
+];
+
+const STATUS_BAR_QUIPS = [
+  '0 errors',
+  '20.0 TPS · Crafty',
+  'Just one more turn...',
+  'Citadel Zero Trust: 100%',
+  'No MissingNo. detected',
+];
 
 export default function Workspace({
   projectsData,
@@ -159,53 +198,50 @@ export default function Workspace({
 }: PortfolioProps) {
   const [showSpecsModal, setShowSpecsModal] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
+  const [hasOpenedPalette, setHasOpenedPalette] = useState(false);
   const [showTerminal, setShowTerminal] = useState(false);
+  const [hasOpenedTerminal, setHasOpenedTerminal] = useState(false);
   const [terminalMode, setTerminalMode] = useState<'cli' | 'snake' | 'hack'>('cli');
-  const [workbenchTab, setWorkbenchTab] = useState<'simulator' | 'architecture' | 'crypto'>('simulator');
+  const [queuedTerminalCmd, setQueuedTerminalCmd] = useState<{ cmd: string; seq: number } | null>(null);
+  const [workbenchTab, setWorkbenchTab] = useState<'canvas' | 'simulator' | 'architecture' | 'crypto'>('canvas');
+  const [workbenchMounted, setWorkbenchMounted] = useState(false);
+  const [canvasTrigger, setCanvasTrigger] = useState<{ mode: CanvasMode; seq: number } | null>(null);
   const [simTrigger, setSimTrigger] = useState<{ id: SimScenario; seq: number } | null>(null);
   const [expandedProjectIds, setExpandedProjectIds] = useState<Array<string | number>>([]);
-  const [activeFilter, setActiveFilter] = useState<'All' | 'Homelab' | 'Web' | 'Security'>('All');
+  const [activeFilter, setActiveFilter] = useState<'All' | 'Backend' | 'Web' | 'Homelab' | 'Security'>('All');
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [konamiUnlocked, setKonamiUnlocked] = useState(false);
+  const [showAchievementToast, setShowAchievementToast] = useState(false);
+  const [statusQuipIdx, setStatusQuipIdx] = useState(0);
 
-  const [terminalInput, setTerminalInput] = useState('');
-  const nextHistoryId = useRef(2);
-  const [terminalHistory, setTerminalHistory] = useState<HistoryEntry[]>([
-    {
-      id: 1,
-      command: 'welcome',
-      output: (
-        <div className="text-[#4b515c] dark:text-slate-400 space-y-1">
-          <p className="text-[#0e5a8a] dark:text-sky-400 font-medium">
-            Interactive shell ready — Mathias Hessellund&apos;s workbench.
-          </p>
-          <p>
-            Run <span className="text-[#1f242d] dark:text-slate-200 font-mono">help</span> for commands,{' '}
-            <span className="text-emerald-800 dark:text-emerald-400 font-mono">snake</span>, or{' '}
-            <span className="text-[#0e5a8a] dark:text-sky-300 font-mono">hack</span> to launch a mini-game.
-          </p>
-        </div>
-      ),
-    },
-  ]);
-
-  const terminalEndRef = useRef<HTMLDivElement>(null);
-  const terminalInputRef = useRef<HTMLInputElement>(null);
   const modalCloseBtnRef = useRef<HTMLButtonElement>(null);
+  const modalFooterBtnRef = useRef<HTMLButtonElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const workbenchRef = useRef<HTMLElement>(null);
+  const konamiPosRef = useRef(0);
+
+  useEffect(() => {
+    const el = workbenchRef.current;
+    if (!el || workbenchMounted) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setWorkbenchMounted(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '320px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [workbenchMounted]);
 
   useEffect(() => {
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (showTerminal && terminalMode === 'cli') {
-      terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-      terminalInputRef.current?.focus();
-    }
-  }, [terminalHistory, showTerminal, terminalMode]);
 
   useEffect(() => {
     if (showSpecsModal) {
@@ -221,10 +257,12 @@ export default function Workspace({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
+        setHasOpenedPalette(true);
         setShowPalette((prev) => !prev);
       }
       if (e.key === '`' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
+        setHasOpenedTerminal(true);
         setShowTerminal((prev) => {
           const next = !prev;
           if (next) setTerminalMode('cli');
@@ -235,6 +273,27 @@ export default function Workspace({
         setShowPalette(false);
         setShowSpecsModal(false);
         setShowTerminal(false);
+        setShowAchievementToast(false);
+      }
+
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable;
+      if (!isTyping) {
+        const lowerKey = e.key.toLowerCase();
+        if (lowerKey === KONAMI_SEQUENCE[konamiPosRef.current]) {
+          konamiPosRef.current += 1;
+          if (konamiPosRef.current === KONAMI_SEQUENCE.length) {
+            konamiPosRef.current = 0;
+            setKonamiUnlocked(true);
+            setShowAchievementToast(true);
+            window.dispatchEvent(new CustomEvent('ambient-burst'));
+          }
+        } else {
+          konamiPosRef.current = lowerKey === KONAMI_SEQUENCE[0] ? 1 : 0;
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -256,11 +315,27 @@ export default function Workspace({
   };
 
   const openTerminalInMode = (mode: 'cli' | 'snake' | 'hack') => {
+    setHasOpenedTerminal(true);
     setTerminalMode(mode);
     setShowTerminal(true);
   };
 
+  const runTerminalEasterEgg = (cmd: string) => {
+    setHasOpenedTerminal(true);
+    setTerminalMode('cli');
+    setShowTerminal(true);
+    setQueuedTerminalCmd((prev) => ({ cmd, seq: (prev?.seq ?? 0) + 1 }));
+  };
+
+  const triggerCanvasMode = (mode: CanvasMode) => {
+    setWorkbenchMounted(true);
+    setWorkbenchTab('canvas');
+    setCanvasTrigger((prev) => ({ mode, seq: (prev?.seq ?? 0) + 1 }));
+    document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   const triggerSimulatorScenario = (id: SimScenario) => {
+    setWorkbenchMounted(true);
     setWorkbenchTab('simulator');
     setSimTrigger((prev) => ({ id, seq: (prev?.seq ?? 0) + 1 }));
     document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth' });
@@ -274,9 +349,33 @@ export default function Workspace({
 
   const paletteCommands: CommandItem[] = [
     {
+      id: 'canvas-burst',
+      category: '3D Canvas',
+      label: '3D View: Trigger Traffic Surge',
+      action: () => triggerCanvasMode('burst'),
+    },
+    {
+      id: 'canvas-attack',
+      category: '3D Canvas',
+      label: '3D View: Deflect WAN Port Probes',
+      action: () => triggerCanvasMode('attack'),
+    },
+    {
+      id: 'canvas-deploy',
+      category: '3D Canvas',
+      label: '3D View: Animate CI/CD Container Rebuild',
+      action: () => triggerCanvasMode('deploy'),
+    },
+    {
+      id: 'canvas-entropy',
+      category: '3D Canvas',
+      label: '3D View: Open SHA-256 Particle Entropy Field',
+      action: () => triggerCanvasMode('entropy'),
+    },
+    {
       id: 'sim-http',
       category: 'Simulator',
-      label: 'Simulate HTTPS Request through Cloudflare Tunnel',
+      label: 'Packet Trace: HTTPS Request through Cloudflare Tunnel',
       action: () => triggerSimulatorScenario('http'),
     },
     {
@@ -296,6 +395,7 @@ export default function Workspace({
       category: 'Workbench',
       label: 'Open Web Crypto Hash Lab (SHA-256 / 384 / 512)',
       action: () => {
+        setWorkbenchMounted(true);
         setWorkbenchTab('crypto');
         document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth' });
       },
@@ -352,189 +452,43 @@ export default function Workspace({
       label: 'Copy hello@hessellund.dk',
       action: () => void handleCopyEmail(),
     },
+    {
+      id: 'egg-pokemon',
+      category: 'Easter Egg',
+      label: 'Pokemon: Trigger Wild Terminal Encounter (pokedex)',
+      hidden: !konamiUnlocked,
+      action: () => runTerminalEasterEgg('wild'),
+    },
+    {
+      id: 'egg-minecraft',
+      category: 'Easter Egg',
+      label: 'Minecraft: Inspect Crafty Chunk & Creeper Defense',
+      hidden: !konamiUnlocked,
+      action: () => runTerminalEasterEgg('creeper'),
+    },
+    {
+      id: 'egg-civ',
+      category: 'Easter Egg',
+      label: 'Civilization: Check Turn 420 & Gandhi Diplomacy',
+      hidden: !konamiUnlocked,
+      action: () => runTerminalEasterEgg('gandhi'),
+    },
+    {
+      id: 'egg-stellaris',
+      category: 'Easter Egg',
+      label: 'Stellaris: Odense Technocracy Star Empire Status',
+      hidden: !konamiUnlocked,
+      action: () => runTerminalEasterEgg('stellaris'),
+    },
   ];
-
-  const executeCommand = (cmdStr: string) => {
-    const trimmed = cmdStr.trim();
-    if (!trimmed) return;
-
-    const cmd = trimmed.toLowerCase();
-    let response: ReactNode = null;
-
-    switch (cmd) {
-      case 'snake':
-        setTerminalMode('snake');
-        setTerminalInput('');
-        return;
-
-      case 'hack':
-        setTerminalMode('hack');
-        setTerminalInput('');
-        return;
-
-      case 'help':
-        response = (
-          <div className="space-y-1 text-[#1f242d] dark:text-slate-300 font-mono text-xs">
-            <p className="text-[#0e5a8a] dark:text-sky-400 font-semibold mb-1">{'// Available Commands'}</p>
-            <p><span className="text-emerald-800 dark:text-emerald-400 w-24 inline-block">snake</span> Play terminal Snake</p>
-            <p><span className="text-emerald-800 dark:text-emerald-400 w-24 inline-block">hack</span> Play cyber memory decryptor</p>
-            <p><span className="text-[#0e5a8a] dark:text-sky-300 w-24 inline-block">neofetch</span> System hardware &amp; OS summary</p>
-            <p><span className="text-[#0e5a8a] dark:text-sky-300 w-24 inline-block">homelab</span> ZimaOS homelab architecture</p>
-            <p><span className="text-[#0e5a8a] dark:text-sky-300 w-24 inline-block">projects</span> List featured projects</p>
-            <p><span className="text-[#0e5a8a] dark:text-sky-300 w-24 inline-block">skills</span> Core technical stack</p>
-            <p><span className="text-[#0e5a8a] dark:text-sky-300 w-24 inline-block">about</span> Background &amp; SDU studies</p>
-            <p><span className="text-[#0e5a8a] dark:text-sky-300 w-24 inline-block">contact</span> Email &amp; social links</p>
-            <p><span className="text-[#4b515c] dark:text-slate-400 w-24 inline-block">clear</span> Clear terminal history</p>
-          </div>
-        );
-        break;
-
-      case 'neofetch':
-        response = (
-          <div className="font-mono text-xs text-[#1f242d] dark:text-slate-300 grid grid-cols-1 md:grid-cols-2 gap-4 border border-[#b8b1a3] dark:border-slate-800 rounded-lg p-3 sm:p-4 bg-[#d8d3c8] dark:bg-[#0d1320]">
-            <pre className="text-[#0e5a8a] dark:text-sky-400 select-none hidden md:block">
-{`   _____ _             ____   _____ 
-  |__  /(_)_ __ ___   / __ \\ / ____|
-    / / | | '_ \` _ \\ | |  | | (___  
-   / /_ | | | | | | || |  | |\\___ \\ 
-  /____||_|_| |_| |_| \\____/ |_____/ `}
-            </pre>
-            <div className="space-y-1 tabular-nums">
-              <p>
-                <span className="text-[#0e5a8a] dark:text-sky-400 font-semibold">mathias</span>@
-                <span className="text-[#1f242d] dark:text-slate-200 font-semibold">dell-optiplex-7020</span>
-              </p>
-              <p className="text-[#707580] dark:text-slate-600">--------------------------</p>
-              <p><span className="text-[#4b515c] dark:text-slate-400">OS:</span> ZimaOS (Linux x86_64)</p>
-              <p><span className="text-[#4b515c] dark:text-slate-400">Host:</span> Dell OptiPlex 7020 Micro</p>
-              <p><span className="text-[#4b515c] dark:text-slate-400">CPU:</span> Intel Core i5-14500T (14C / 20T)</p>
-              <p><span className="text-[#4b515c] dark:text-slate-400">Idle Power:</span> ~12W</p>
-              <p><span className="text-[#4b515c] dark:text-slate-400">Stack:</span> Next.js, Directus, Umami, Crafty</p>
-              <p><span className="text-[#4b515c] dark:text-slate-400">Ingress:</span> Cloudflare Zero Trust</p>
-            </div>
-          </div>
-        );
-        break;
-
-      case 'homelab':
-        response = (
-          <div className="space-y-2 text-[#1f242d] dark:text-slate-300 text-xs">
-            <p className="text-[#0e5a8a] dark:text-sky-400 font-semibold font-mono">[host: dell-optiplex-7020-micro]</p>
-            <p className="text-[#4b515c] dark:text-slate-400">Bare-metal containerized services running on ZimaOS at ~12W idle.</p>
-            <ul className="list-disc list-inside space-y-1 font-mono">
-              <li><strong className="text-[#1f242d] dark:text-white">CI/CD:</strong> Git push -&gt; webhook -&gt; Portainer stack rebuild.</li>
-              <li><strong className="text-[#1f242d] dark:text-white">Ingress:</strong> Cloudflare Zero Trust tunnel (zero open external ports).</li>
-              <li><strong className="text-[#1f242d] dark:text-white">CMS:</strong> Headless Directus API synced with Next.js.</li>
-            </ul>
-          </div>
-        );
-        break;
-
-      case 'projects':
-        response = (
-          <div className="space-y-2 text-[#1f242d] dark:text-slate-300 text-xs">
-            <p className="text-[#0e5a8a] dark:text-sky-400 font-semibold font-mono">Featured Projects:</p>
-            {projectsData.map((p) => (
-              <div key={p.id} className="border-l-2 border-[#0e5a8a] dark:border-sky-500/70 pl-3">
-                <p className="text-[#1f242d] dark:text-white font-medium">{p.title}</p>
-                <p className="text-[#4b515c] dark:text-slate-400">{p.description}</p>
-              </div>
-            ))}
-          </div>
-        );
-        break;
-
-      case 'skills':
-        response = (
-          <div className="space-y-1 text-[#1f242d] dark:text-slate-300 font-mono text-xs">
-            <p className="text-[#0e5a8a] dark:text-sky-400 font-semibold mb-1">{'// Core Technical Stack'}</p>
-            <p><span className="text-[#4b515c] dark:text-slate-400">Languages:</span> TypeScript, JavaScript, C#, Python, SQL, Bash</p>
-            <p><span className="text-[#4b515c] dark:text-slate-400">Frameworks:</span> Next.js 16, React 19, Tailwind CSS v4, Node.js</p>
-            <p><span className="text-[#4b515c] dark:text-slate-400">Infrastructure:</span> Docker, Portainer, ZimaOS, Linux, Cloudflare</p>
-            <p><span className="text-[#4b515c] dark:text-slate-400">Systems:</span> Cryptography, Hashing, Low-Power Hardware Tuning</p>
-          </div>
-        );
-        break;
-
-      case 'about':
-        response = (
-          <div className="text-[#1f242d] dark:text-slate-300 leading-relaxed text-xs sm:text-sm space-y-1">
-            <p>
-              Mathias Hessellund — Software Engineering student in Denmark (University of Southern Denmark / SDU).
-            </p>
-            <p className="text-[#4b515c] dark:text-slate-400">
-              Focused on full-stack TypeScript/Next.js systems, backend engineering, cryptography, and low-power self-hosted infrastructure.
-            </p>
-          </div>
-        );
-        break;
-
-      case 'contact':
-        response = (
-          <div className="space-y-1 text-[#1f242d] dark:text-slate-300 font-mono text-xs">
-            <p className="text-[#0e5a8a] dark:text-sky-400 font-semibold mb-1">{'// Contact'}</p>
-            <p>
-              Email:{' '}
-              <a href="mailto:hello@hessellund.dk" className="text-[#0e5a8a] dark:text-sky-400 underline">
-                hello@hessellund.dk
-              </a>
-            </p>
-            <p>
-              GitHub:{' '}
-              <a
-                href="https://github.com/Math289s"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#0e5a8a] dark:text-sky-400 underline"
-              >
-                github.com/Math289s
-              </a>
-            </p>
-            <p>
-              LinkedIn:{' '}
-              <a
-                href="https://www.linkedin.com/in/mathias-hessellund-bb464a189/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[#0e5a8a] dark:text-sky-400 underline"
-              >
-                linkedin.com/in/mathias-hessellund
-              </a>
-            </p>
-          </div>
-        );
-        break;
-
-      case 'clear':
-        setTerminalHistory([]);
-        setTerminalInput('');
-        return;
-
-      default:
-        response = (
-          <p className="text-rose-800 dark:text-rose-400 text-xs">
-            Command not recognized: &quot;{trimmed}&quot;.{' '}
-            <button
-              type="button"
-              onClick={() => executeCommand('help')}
-              className="text-amber-800 dark:text-amber-300 underline font-mono cursor-pointer"
-            >
-              Run help
-            </button>{' '}
-            for available options.
-          </p>
-        );
-    }
-
-    const id = nextHistoryId.current++;
-    setTerminalHistory((prev) => [...prev, { id, command: trimmed, output: response }]);
-    setTerminalInput('');
-  };
 
   const filteredProjects = projectsData.filter((project) => {
     if (activeFilter === 'All') return true;
     const category = (project.category || '').toLowerCase();
     const stackStr = project.tech_stack.join(' ').toLowerCase();
+    if (activeFilter === 'Backend') {
+      return category === 'backend' || stackStr.includes('c#') || stackStr.includes('elastic') || stackStr.includes('kubernetes');
+    }
     if (activeFilter === 'Homelab') {
       return category === 'homelab' || stackStr.includes('zima') || stackStr.includes('docker') || stackStr.includes('server');
     }
@@ -548,42 +502,46 @@ export default function Workspace({
   });
 
   return (
-    <div className="min-h-screen bg-[#d8d3c8] dark:bg-[#0b0f19] surface-atmosphere text-[#1f242d] dark:text-slate-200 font-sans selection:bg-sky-500/25 pb-14 relative overflow-x-hidden">
+    <div className="min-h-screen bg-[#cbc5b8] dark:bg-[#0b0f19] surface-atmosphere text-[#181c24] dark:text-slate-200 font-sans selection:bg-sky-500/25 pb-14 relative overflow-x-hidden">
+      <AmbientBackground />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#e3dfd5] dark:focus:bg-slate-900 focus:text-[#1f242d] dark:focus:text-white focus:border focus:border-sky-600 focus:text-sm focus:font-medium"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#d8d3c7] dark:focus:bg-slate-900 focus:text-[#181c24] dark:focus:text-white focus:border focus:border-sky-600 focus:text-sm focus:font-medium"
       >
         Skip to content
       </a>
 
       {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[#b8b1a3] dark:border-slate-800/80 bg-[#d8d3c8]/90 dark:bg-[#0b0f19]/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[#a69e8e] dark:border-slate-800/80 bg-[#cbc5b8]/88 dark:bg-[#0b0f19]/84 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <Link
             href="/"
-            className="flex items-center gap-2 text-sm font-semibold tracking-tight text-[#1f242d] dark:text-white hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-md px-1"
+            className="flex items-center gap-2 text-sm font-semibold tracking-tight text-[#181c24] dark:text-white hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-md px-1"
           >
-            <span className="font-mono text-[#0e5a8a] dark:text-sky-400">~/</span>
+            <span className="font-mono text-[#0b4c75] dark:text-sky-400">~/</span>
             <span>hessellund.dk</span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-6 text-sm text-[#4b515c] dark:text-slate-400">
-            <a href="#about" className="hover:text-[#1f242d] dark:hover:text-white transition-colors">About</a>
-            <a href="#workbench" className="hover:text-[#1f242d] dark:hover:text-white transition-colors">Simulator</a>
-            <a href="#skills" className="hover:text-[#1f242d] dark:hover:text-white transition-colors">Focus</a>
-            <a href="#projects" className="hover:text-[#1f242d] dark:hover:text-white transition-colors">Projects</a>
-            <Link href="/contact" className="hover:text-[#1f242d] dark:hover:text-white transition-colors">Contact</Link>
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-6 text-sm text-[#3b414c] dark:text-slate-400">
+            <a href="#about" className="hover:text-[#181c24] dark:hover:text-white transition-colors">About</a>
+            <a href="#workbench" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Simulator</a>
+            <a href="#skills" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Focus</a>
+            <a href="#projects" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Projects</a>
+            <Link href="/contact" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Contact</Link>
           </nav>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowPalette(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#b8b1a3] dark:border-slate-700/80 hover:border-[#0e5a8a] dark:hover:border-sky-400/60 bg-[#e3dfd5] dark:bg-slate-900/90 text-xs font-mono text-[#1f242d] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              onClick={() => {
+                setHasOpenedPalette(true);
+                setShowPalette(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#a69e8e] dark:border-slate-700/80 hover:border-[#0b4c75] dark:hover:border-sky-400/60 bg-[#d8d3c7] dark:bg-slate-900/90 text-xs font-mono text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               title="Open Command Palette (Ctrl+K)"
             >
-              <span className="text-[#0e5a8a] dark:text-sky-400">⌘K</span>
-              <span className="hidden lg:inline text-[#4b515c] dark:text-slate-400">Commands</span>
+              <span className="text-[#0b4c75] dark:text-sky-400">⌘K</span>
+              <span className="hidden lg:inline text-[#3b414c] dark:text-slate-400">Commands</span>
             </button>
 
             <ThemeToggle />
@@ -591,28 +549,29 @@ export default function Workspace({
             <button
               type="button"
               onClick={() => {
+                setHasOpenedTerminal(true);
                 setShowTerminal((prev) => {
                   const next = !prev;
                   if (next) setTerminalMode('cli');
                   return next;
                 });
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#b8b1a3] dark:border-slate-700/80 hover:border-[#0e5a8a] dark:hover:border-sky-400/60 bg-[#e3dfd5] dark:bg-slate-900/90 text-xs font-mono text-[#1f242d] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#a69e8e] dark:border-slate-700/80 hover:border-[#0b4c75] dark:hover:border-sky-400/60 bg-[#d8d3c7] dark:bg-slate-900/90 text-xs font-mono text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               title="Toggle interactive terminal (Ctrl+`)"
               aria-expanded={showTerminal}
             >
-              <span className="text-[#0e5a8a] dark:text-sky-400">&gt;_</span>
+              <span className="text-[#0b4c75] dark:text-sky-400">&gt;_</span>
               <span>CLI</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowSpecsModal(true)}
-              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#b8b1a3] dark:border-slate-700/80 bg-[#e3dfd5] dark:bg-slate-900/90 hover:border-[#0e5a8a] dark:hover:border-sky-400/60 text-xs font-mono text-[#1f242d] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#a69e8e] dark:border-slate-700/80 bg-[#d8d3c7] dark:bg-slate-900/90 hover:border-[#0b4c75] dark:hover:border-sky-400/60 text-xs font-mono text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               title="Inspect Dell OptiPlex ZimaOS Homelab"
             >
               <span>ZimaOS</span>
-              <span className="text-[#4b515c] dark:text-slate-400 tabular-nums">~12W</span>
+              <span className="text-[#3b414c] dark:text-slate-400 tabular-nums">~12W</span>
             </button>
           </div>
         </div>
@@ -620,66 +579,69 @@ export default function Workspace({
         {/* Mobile Quick Nav */}
         <nav
           aria-label="Mobile section links"
-          className="md:hidden border-t border-[#b8b1a3]/70 dark:border-slate-800/70 px-4 py-2 flex items-center gap-5 overflow-x-auto text-xs font-medium text-[#4b515c] dark:text-slate-400"
+          className="md:hidden border-t border-[#a69e8e]/70 dark:border-slate-800/70 px-4 py-2 flex items-center gap-5 overflow-x-auto text-xs font-medium text-[#3b414c] dark:text-slate-400"
         >
-          <a href="#about" className="hover:text-[#1f242d] dark:hover:text-white shrink-0">About</a>
-          <a href="#workbench" className="hover:text-[#1f242d] dark:hover:text-white shrink-0">Simulator</a>
-          <a href="#skills" className="hover:text-[#1f242d] dark:hover:text-white shrink-0">Focus</a>
-          <a href="#projects" className="hover:text-[#1f242d] dark:hover:text-white shrink-0">Projects</a>
-          <Link href="/contact" className="hover:text-[#1f242d] dark:hover:text-white shrink-0">Contact</Link>
+          <a href="#about" className="hover:text-[#181c24] dark:hover:text-white shrink-0">About</a>
+          <a href="#workbench" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Simulator</a>
+          <a href="#skills" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Focus</a>
+          <a href="#projects" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Projects</a>
+          <Link href="/contact" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Contact</Link>
         </nav>
       </header>
 
-      <main id="main-content">
+      <main id="main-content" className="relative z-10">
         {/* HERO SECTION */}
         <section
           id="about"
-          className="relative border-b border-[#b8b1a3] dark:border-slate-800/80"
+          className="relative border-b border-[#a69e8e] dark:border-slate-800/80"
         >
-          <div className="absolute inset-0 hero-dot-matrix opacity-75 pointer-events-none" aria-hidden="true" />
+          <div className="absolute inset-0 hero-dot-matrix opacity-35 pointer-events-none" aria-hidden="true" />
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 sm:pt-20 sm:pb-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
               <div className="lg:col-span-7">
-                <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#0e5a8a] dark:text-sky-400 mb-4">
+                <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#0b4c75] dark:text-sky-400 mb-4">
                   <span>Mathias Hessellund</span>
                   <span className="text-[#707580] dark:text-slate-600">·</span>
-                  <span className="text-indigo-800 dark:text-indigo-400">SDU Student · Denmark</span>
+                  <span className="text-indigo-800 dark:text-indigo-400">SDU 3rd Sem · Odense</span>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl font-semibold text-[#1f242d] dark:text-white tracking-tight leading-[1.1] mb-6">
+                <h1 className="text-3xl sm:text-5xl font-semibold text-[#181c24] dark:text-white tracking-tight leading-[1.1] mb-6">
                   Software engineering student building{' '}
-                  <span className="text-[#0e5a8a] dark:text-sky-400">web systems</span> &amp;{' '}
-                  <span className="text-indigo-800 dark:text-indigo-300">self-hosted</span> infrastructure.
+                  <span className="text-[#0b4c75] dark:text-sky-400">backend services</span> &amp;{' '}
+                  <span className="text-indigo-800 dark:text-indigo-300">self-hosted</span> systems.
                 </h1>
 
                 <p className="text-base sm:text-lg text-[#3d434e] dark:text-slate-300 leading-relaxed max-w-2xl mb-7">
-                  I&apos;m currently studying Software Engineering at the University of Southern
-                  Denmark (SDU) and building full-stack projects across TypeScript, Next.js, C#,
-                  and Python. Outside coursework, I run my own bare-metal Docker homelab on
-                  ZimaOS—combining security boundaries, cryptography, and ~12W hardware tuning.
+                  I&apos;m a 3rd-semester Software Engineering student living and studying in Odense
+                  (SDU), building projects ranging from a C# Search Microservice on Kubernetes with
+                  Elasticsearch &amp; Kibana to TypeScript/Next.js web apps and a bare-metal ~12W
+                  ZimaOS homelab. Open to student developer roles (studiejob).
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <a
                     href="#workbench"
-                    className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#1f242d] hover:bg-[#2c3340] text-[#e3dfd5] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   >
-                    Launch Packet Simulator
+                    Explore 3D Homelab
                   </a>
 
                   <a
                     href="#projects"
-                    className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#e3dfd5] dark:bg-slate-900/90 hover:bg-[#cfc9bc] dark:hover:bg-slate-800 border border-[#b8b1a3] dark:border-slate-700/80 text-sm font-medium text-[#1f242d] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#d8d3c7] dark:bg-slate-900/90 hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-700/80 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   >
                     View Projects
                   </a>
 
                   <button
                     type="button"
-                    onClick={() => setShowPalette(true)}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#e3dfd5]/75 dark:bg-slate-900/50 hover:bg-[#cfc9bc] dark:hover:bg-slate-900 border border-[#b8b1a3] dark:border-slate-800 text-sm font-medium text-[#1f242d] dark:text-slate-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                    onClick={() => {
+                      setHasOpenedPalette(true);
+                      setShowPalette(true);
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#d8d3c7]/75 dark:bg-slate-900/50 hover:bg-[#c1baa9] dark:hover:bg-slate-900 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   >
-                    <span className="font-mono text-[#0e5a8a] dark:text-sky-400">⌘K</span>
+                    <span className="font-mono text-[#0b4c75] dark:text-sky-400">⌘K</span>
                     <span>Command Palette</span>
                   </button>
                 </div>
@@ -688,50 +650,50 @@ export default function Workspace({
               {/* Host Telemetry Workbench Panel */}
               <aside
                 aria-label="Homelab host summary"
-                className="lg:col-span-5 rounded-xl border border-[#b8b1a3] dark:border-slate-800 bg-[#e3dfd5] dark:bg-[#111827]/95 overflow-hidden shadow-sm dark:shadow-lg dark:shadow-black/25"
+                className="lg:col-span-5 rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 overflow-hidden shadow-sm dark:shadow-lg dark:shadow-black/25"
               >
-                <div className="h-0.5 bg-gradient-to-r from-[#0e5a8a] via-indigo-700 to-[#0e5a8a] dark:from-sky-500 dark:via-indigo-500 dark:to-sky-400" aria-hidden="true" />
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#b8b1a3] dark:border-slate-800 bg-[#cfc9bc] dark:bg-[#0d1320]">
-                  <span className="font-mono text-xs text-[#1f242d] dark:text-slate-200">
-                    <span className="text-[#0e5a8a] dark:text-sky-400">node://</span>dell-optiplex-7020
+                <div className="h-0.5 bg-gradient-to-r from-[#0b4c75] via-indigo-700 to-[#0b4c75] dark:from-sky-500 dark:via-indigo-500 dark:to-sky-400" aria-hidden="true" />
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#a69e8e] dark:border-slate-800 bg-[#c1baa9] dark:bg-[#0d1320]">
+                  <span className="font-mono text-xs text-[#181c24] dark:text-slate-200">
+                    <span className="text-[#0b4c75] dark:text-sky-400">node://</span>dell-optiplex-7020
                   </span>
-                  <span className="font-mono text-[11px] text-[#4b515c] dark:text-slate-400 tabular-nums">
+                  <span className="font-mono text-[11px] text-[#3b414c] dark:text-slate-400 tabular-nums">
                     24/7 · ~12W
                   </span>
                 </div>
 
-                <dl className="divide-y divide-[#b8b1a3]/70 dark:divide-slate-800/80 text-xs font-mono">
+                <dl className="divide-y divide-[#a69e8e]/70 dark:divide-slate-800/80 text-xs font-mono">
                   {telemetryRows.map((row) => (
                     <div key={row.label} className="px-4 py-2.5 flex items-center justify-between gap-4">
-                      <dt className="text-[#4b515c] dark:text-slate-400">{row.label}</dt>
-                      <dd className="text-right tabular-nums text-[#1f242d] dark:text-slate-100">
+                      <dt className="text-[#3b414c] dark:text-slate-400">{row.label}</dt>
+                      <dd className="text-right tabular-nums text-[#181c24] dark:text-slate-100">
                         {row.value}
                       </dd>
                     </div>
                   ))}
                 </dl>
 
-                <div className="px-4 py-3 border-t border-[#b8b1a3] dark:border-slate-800 bg-[#cfc9bc] dark:bg-[#0d1320] flex items-center justify-between gap-2 text-xs font-mono">
-                  <span className="text-[#4b515c] dark:text-slate-400">Interactive:</span>
+                <div className="px-4 py-3 border-t border-[#a69e8e] dark:border-slate-800 bg-[#c1baa9] dark:bg-[#0d1320] flex items-center justify-between gap-2 text-xs font-mono">
+                  <span className="text-[#3b414c] dark:text-slate-400">Interactive:</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setShowSpecsModal(true)}
-                      className="px-2.5 py-1 rounded bg-[#e3dfd5] dark:bg-slate-900 hover:bg-[#d8d3c8] dark:hover:bg-slate-800 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-[#d8d3c7] dark:bg-slate-900 hover:bg-[#cbc5b8] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-700 text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer"
                     >
                       specs
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerminalInMode('snake')}
-                      className="px-2.5 py-1 rounded bg-[#e3dfd5] dark:bg-slate-900 hover:bg-[#d8d3c8] dark:hover:bg-slate-800 border border-[#b8b1a3] dark:border-slate-700 text-[#1f242d] dark:text-slate-200 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-[#d8d3c7] dark:bg-slate-900 hover:bg-[#cbc5b8] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-700 text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer"
                     >
                       snake
                     </button>
                     <button
                       type="button"
                       onClick={() => openTerminalInMode('hack')}
-                      className="px-2.5 py-1 rounded bg-[#e3dfd5] dark:bg-slate-900 hover:bg-[#d8d3c8] dark:hover:bg-slate-800 border border-[#b8b1a3] dark:border-slate-700 text-[#0e5a8a] dark:text-sky-300 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-[#d8d3c7] dark:bg-slate-900 hover:bg-[#cbc5b8] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-700 text-[#0b4c75] dark:text-sky-300 transition-colors cursor-pointer"
                     >
                       decryptor
                     </button>
@@ -741,17 +703,17 @@ export default function Workspace({
             </div>
 
             {/* Engineering Story & Principles Strip */}
-            <div className="mt-12 pt-10 border-t border-[#b8b1a3] dark:border-slate-800/80 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="mt-12 pt-10 border-t border-[#a69e8e] dark:border-slate-800/80 grid grid-cols-1 md:grid-cols-3 gap-6">
               {engineeringPrinciples.map((item) => (
                 <div key={item.index} className="space-y-2">
-                  <div className="flex items-center gap-2 font-mono text-xs text-[#4b515c] dark:text-slate-400">
-                    <span className="text-[#0e5a8a] dark:text-sky-400">{item.index}</span>
+                  <div className="flex items-center gap-2 font-mono text-xs text-[#3b414c] dark:text-slate-400">
+                    <span className="text-[#0b4c75] dark:text-sky-400">{item.index}</span>
                     <span>/</span>
-                    <h2 className="font-sans text-sm font-semibold text-[#1f242d] dark:text-white">
+                    <h2 className="font-sans text-sm font-semibold text-[#181c24] dark:text-white">
                       {item.title}
                     </h2>
                   </div>
-                  <p className="text-sm text-[#4b515c] dark:text-slate-400 leading-relaxed">{item.body}</p>
+                  <p className="text-sm text-[#3b414c] dark:text-slate-400 leading-relaxed">{item.body}</p>
                 </div>
               ))}
             </div>
@@ -760,8 +722,9 @@ export default function Workspace({
 
         {/* SIGNATURE INTERACTIVE WORKBENCH SECTION */}
         <section
+          ref={workbenchRef}
           id="workbench"
-          className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 border-b border-[#b8b1a3] dark:border-slate-800/80"
+          className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 border-b border-[#a69e8e] dark:border-slate-800/80"
         >
           <RevealOnScroll>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
@@ -769,10 +732,10 @@ export default function Workspace({
                 <p className="font-mono text-xs uppercase tracking-widest text-indigo-800 dark:text-indigo-400 mb-2">
                   Signature Playground
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-semibold text-[#1f242d] dark:text-white tracking-tight">
+                <h2 className="text-2xl sm:text-3xl font-semibold text-[#181c24] dark:text-white tracking-tight">
                   Live Homelab &amp; Cryptography Workbench
                 </h2>
-                <p className="text-sm text-[#4b515c] dark:text-slate-400 mt-1.5">
+                <p className="text-sm text-[#3b414c] dark:text-slate-400 mt-1.5">
                   Trace packets through my ZimaOS server, trigger a CI/CD rebuild, probe WAN ports, or test Web Crypto digests.
                 </p>
               </div>
@@ -780,8 +743,21 @@ export default function Workspace({
               <div
                 role="tablist"
                 aria-label="Workbench mode"
-                className="inline-flex flex-wrap gap-1 p-1 rounded-lg bg-[#e3dfd5] dark:bg-[#111827] border border-[#b8b1a3] dark:border-slate-800 self-start sm:self-auto text-xs font-medium"
+                className="inline-flex flex-wrap gap-1 p-1 rounded-lg bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e] dark:border-slate-800 self-start sm:self-auto text-xs font-medium"
               >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={workbenchTab === 'canvas'}
+                  onClick={() => setWorkbenchTab('canvas')}
+                  className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                    workbenchTab === 'canvas'
+                      ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
+                      : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
+                  }`}
+                >
+                  3D Interactive
+                </button>
                 <button
                   type="button"
                   role="tab"
@@ -789,11 +765,11 @@ export default function Workspace({
                   onClick={() => setWorkbenchTab('simulator')}
                   className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
                     workbenchTab === 'simulator'
-                      ? 'bg-[#1f242d] text-[#e3dfd5] dark:bg-sky-500/20 dark:text-sky-300 border border-[#1f242d] dark:border-sky-400/40'
-                      : 'text-[#4b515c] dark:text-slate-400 hover:text-[#1f242d] dark:hover:text-white border border-transparent'
+                      ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
+                      : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
                   }`}
                 >
-                  Packet Simulator
+                  Packet Trace
                 </button>
                 <button
                   type="button"
@@ -802,8 +778,8 @@ export default function Workspace({
                   onClick={() => setWorkbenchTab('architecture')}
                   className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
                     workbenchTab === 'architecture'
-                      ? 'bg-[#1f242d] text-[#e3dfd5] dark:bg-sky-500/20 dark:text-sky-300 border border-[#1f242d] dark:border-sky-400/40'
-                      : 'text-[#4b515c] dark:text-slate-400 hover:text-[#1f242d] dark:hover:text-white border border-transparent'
+                      ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
+                      : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
                   }`}
                 >
                   Layer Explorer
@@ -815,8 +791,8 @@ export default function Workspace({
                   onClick={() => setWorkbenchTab('crypto')}
                   className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
                     workbenchTab === 'crypto'
-                      ? 'bg-[#1f242d] text-[#e3dfd5] dark:bg-sky-500/20 dark:text-sky-300 border border-[#1f242d] dark:border-sky-400/40'
-                      : 'text-[#4b515c] dark:text-slate-400 hover:text-[#1f242d] dark:hover:text-white border border-transparent'
+                      ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
+                      : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
                   }`}
                 >
                   Crypto Hash Lab
@@ -824,25 +800,45 @@ export default function Workspace({
               </div>
             </div>
 
-            {workbenchTab === 'simulator' && (
-              <HomelabSimulator externalScenario={simTrigger} />
+            {!workbenchMounted ? (
+              <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 h-[495px] flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <p className="font-mono text-xs text-[#0b4c75] dark:text-sky-400">
+                  Interactive 3D Workbench ready
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setWorkbenchMounted(true)}
+                  className="px-4 py-2 rounded-lg bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500 dark:text-slate-950 text-xs font-semibold cursor-pointer"
+                >
+                  Load Workbench Now
+                </button>
+              </div>
+            ) : (
+              <>
+                {workbenchTab === 'canvas' && (
+                  <HomelabCanvas3D externalMode={canvasTrigger} />
+                )}
+                {workbenchTab === 'simulator' && (
+                  <HomelabSimulator externalScenario={simTrigger} />
+                )}
+                {workbenchTab === 'architecture' && <ArchitectureExplorer />}
+                {workbenchTab === 'crypto' && <CryptoHashLab />}
+              </>
             )}
-            {workbenchTab === 'architecture' && <ArchitectureExplorer />}
-            {workbenchTab === 'crypto' && <CryptoHashLab />}
           </RevealOnScroll>
         </section>
 
         {/* TECHNICAL FOCUS SECTION */}
         <section
           id="skills"
-          className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 border-b border-[#b8b1a3] dark:border-slate-800/80"
+          className="section-defer max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 border-b border-[#a69e8e] dark:border-slate-800/80"
         >
           <RevealOnScroll>
             <div className="mb-10">
-              <p className="font-mono text-xs uppercase tracking-widest text-[#0e5a8a] dark:text-sky-400 mb-2">
+              <p className="font-mono text-xs uppercase tracking-widest text-[#0b4c75] dark:text-sky-400 mb-2">
                 Capabilities
               </p>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-[#1f242d] dark:text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#181c24] dark:text-white tracking-tight">
                 Technical Focus
               </h2>
             </div>
@@ -850,27 +846,27 @@ export default function Workspace({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {skillsData.map((item, idx) => (
-              <RevealOnScroll key={item.category} delay={idx * 80}>
-                <div className="h-full rounded-xl border border-[#b8b1a3] dark:border-slate-800 bg-[#e3dfd5] dark:bg-[#111827]/90 hover:border-[#0e5a8a]/60 dark:hover:border-sky-400/40 p-6 transition-all flex flex-col justify-between">
+              <RevealOnScroll key={item.category} delay={idx * 40}>
+                <div className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 transition-all flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-base font-semibold text-[#1f242d] dark:text-white">
+                      <h3 className="text-base font-semibold text-[#181c24] dark:text-white">
                         {item.category}
                       </h3>
                       <span className={`font-mono text-xs font-semibold ${item.accent}`}>
                         {item.index}
                       </span>
                     </div>
-                    <p className="text-sm text-[#4b515c] dark:text-slate-400 leading-relaxed mb-6">
+                    <p className="text-sm text-[#3b414c] dark:text-slate-400 leading-relaxed mb-6">
                       {item.description}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5 pt-4 border-t border-[#b8b1a3]/80 dark:border-slate-800">
+                  <div className="flex flex-wrap gap-1.5 pt-4 border-t border-[#a69e8e]/80 dark:border-slate-800">
                     {item.skills.map((skill) => (
                       <span
                         key={skill}
-                        className="text-xs font-mono px-2.5 py-1 rounded-md bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800 text-[#1f242d] dark:text-slate-300"
+                        className="text-xs font-mono px-2.5 py-1 rounded-md bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 text-[#181c24] dark:text-slate-300"
                       >
                         {skill}
                       </span>
@@ -885,7 +881,7 @@ export default function Workspace({
         {/* FEATURED PROJECTS SECTION */}
         <section
           id="projects"
-          className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 border-b border-[#b8b1a3] dark:border-slate-800/80"
+          className="section-defer max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 border-b border-[#a69e8e] dark:border-slate-800/80"
         >
           <RevealOnScroll>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
@@ -893,14 +889,14 @@ export default function Workspace({
                 <p className="font-mono text-xs uppercase tracking-widest text-indigo-800 dark:text-indigo-400 mb-2">
                   Selected Work
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-semibold text-[#1f242d] dark:text-white tracking-tight">
+                <h2 className="text-2xl sm:text-3xl font-semibold text-[#181c24] dark:text-white tracking-tight">
                   Featured Projects
                 </h2>
                 <div className="flex flex-wrap items-center gap-3 mt-2">
-                  <p className="text-sm text-[#4b515c] dark:text-slate-400">
+                  <p className="text-sm text-[#3b414c] dark:text-slate-400">
                     Systems, web applications, and self-hosted infrastructure synced with Directus CMS.
                   </p>
-                  <span className="text-[11px] font-mono text-[#4b515c] dark:text-slate-400 bg-[#e3dfd5] dark:bg-[#111827] border border-[#b8b1a3] dark:border-slate-800 px-2 py-0.5 rounded">
+                  <span className="text-[11px] font-mono text-[#3b414c] dark:text-slate-400 bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e] dark:border-slate-800 px-2 py-0.5 rounded">
                     {isLiveDirectus ? 'source: directus-cms' : 'source: local-snapshot'}
                   </span>
                 </div>
@@ -909,9 +905,9 @@ export default function Workspace({
               <div
                 role="group"
                 aria-label="Filter projects by category"
-                className="inline-flex gap-1 p-1 rounded-lg bg-[#e3dfd5] dark:bg-[#111827] border border-[#b8b1a3] dark:border-slate-800 self-start sm:self-auto text-xs font-medium"
+                className="inline-flex flex-wrap gap-1 p-1 rounded-lg bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e] dark:border-slate-800 self-start sm:self-auto text-xs font-medium"
               >
-                {(['All', 'Homelab', 'Web', 'Security'] as const).map((filter) => {
+                {(['All', 'Backend', 'Web', 'Homelab', 'Security'] as const).map((filter) => {
                   const active = activeFilter === filter;
                   return (
                     <button
@@ -921,8 +917,8 @@ export default function Workspace({
                       onClick={() => setActiveFilter(filter)}
                       className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
                         active
-                          ? 'bg-[#1f242d] text-[#e3dfd5] dark:bg-sky-500/20 dark:text-sky-300 border border-[#1f242d] dark:border-sky-400/40'
-                          : 'text-[#4b515c] dark:text-slate-400 hover:text-[#1f242d] dark:hover:text-white border border-transparent'
+                          ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
+                          : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
                       }`}
                     >
                       {filter}
@@ -934,14 +930,14 @@ export default function Workspace({
           </RevealOnScroll>
 
           {filteredProjects.length === 0 ? (
-            <div className="rounded-xl border border-[#b8b1a3] dark:border-slate-800 bg-[#e3dfd5] dark:bg-[#111827] p-8 text-center">
-              <p className="text-sm text-[#4b515c] dark:text-slate-400 mb-3">
+            <div className="rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7] dark:bg-[#111827] p-8 text-center">
+              <p className="text-sm text-[#3b414c] dark:text-slate-400 mb-3">
                 No projects match the &ldquo;{activeFilter}&rdquo; filter.
               </p>
               <button
                 type="button"
                 onClick={() => setActiveFilter('All')}
-                className="px-4 py-1.5 rounded-lg bg-[#1f242d] dark:bg-sky-500 text-xs font-medium text-[#e3dfd5] dark:text-slate-950 cursor-pointer"
+                className="px-4 py-1.5 rounded-lg bg-[#181c24] dark:bg-sky-500 text-xs font-medium text-[#d8d3c7] dark:text-slate-950 cursor-pointer"
               >
                 Reset filter
               </button>
@@ -954,22 +950,22 @@ export default function Workspace({
                 const notes = getProjectNotes(project);
 
                 return (
-                  <RevealOnScroll key={project.id} delay={idx * 60}>
-                    <article className="h-full rounded-xl border border-[#b8b1a3] dark:border-slate-800 bg-[#e3dfd5] dark:bg-[#111827]/90 hover:border-[#0e5a8a]/60 dark:hover:border-sky-400/40 p-6 sm:p-7 transition-all flex flex-col justify-between">
+                  <RevealOnScroll key={project.id} delay={idx * 35}>
+                    <article className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 sm:p-7 transition-all flex flex-col justify-between">
                       <div>
                         <div className="flex items-start justify-between gap-3 mb-2">
                           <div>
                             {project.category && (
-                              <span className="font-mono text-[11px] uppercase tracking-wider text-[#0e5a8a] dark:text-sky-400 block mb-1">
+                              <span className="font-mono text-[11px] uppercase tracking-wider text-[#0b4c75] dark:text-sky-400 block mb-1">
                                 {project.category}
                               </span>
                             )}
-                            <h3 className="text-lg sm:text-xl font-semibold text-[#1f242d] dark:text-white">
+                            <h3 className="text-lg sm:text-xl font-semibold text-[#181c24] dark:text-white">
                               {project.title}
                             </h3>
                           </div>
                           {project.slug && (
-                            <span className="shrink-0 text-xs font-mono text-[#4b515c] dark:text-slate-400 bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800 px-2 py-0.5 rounded">
+                            <span className="shrink-0 text-xs font-mono text-[#3b414c] dark:text-slate-400 bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 px-2 py-0.5 rounded">
                               #{project.slug}
                             </span>
                           )}
@@ -980,11 +976,11 @@ export default function Workspace({
                         </p>
 
                         {isExpanded && (
-                          <div className="mb-5 p-3.5 rounded-lg bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800 space-y-1.5 animate-fadeIn">
-                            <p className="font-mono text-[11px] uppercase text-[#0e5a8a] dark:text-sky-400">
+                          <div className="mb-5 p-3.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 space-y-1.5 animate-fadeIn">
+                            <p className="font-mono text-[11px] uppercase text-[#0b4c75] dark:text-sky-400">
                               Architecture Notes
                             </p>
-                            <ul className="space-y-1 text-xs text-[#1f242d] dark:text-slate-300 leading-relaxed list-disc list-inside">
+                            <ul className="space-y-1 text-xs text-[#181c24] dark:text-slate-300 leading-relaxed list-disc list-inside">
                               {notes.map((line) => (
                                 <li key={line}>{line}</li>
                               ))}
@@ -998,47 +994,58 @@ export default function Workspace({
                           {project.tech_stack.map((tech) => (
                             <span
                               key={tech}
-                              className="bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800 text-[#1f242d] dark:text-slate-300 text-xs px-2.5 py-1 rounded-md font-mono"
+                              className="bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 text-[#181c24] dark:text-slate-300 text-xs px-2.5 py-1 rounded-md font-mono"
                             >
                               {tech}
                             </span>
                           ))}
                         </div>
 
-                        <div className="pt-4 border-t border-[#b8b1a3]/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                          {safeGithubUrl ? (
-                            <a
-                              href={safeGithubUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 text-sm font-medium text-[#0e5a8a] dark:text-sky-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
-                            >
-                              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                                <path
-                                  fillRule="evenodd"
-                                  clipRule="evenodd"
-                                  d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-                                />
-                              </svg>
-                              <span>View Source</span>
-                              <span aria-hidden="true">↗</span>
-                            </a>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setShowSpecsModal(true)}
-                              className="inline-flex items-center gap-1.5 text-xs font-mono text-[#0e5a8a] dark:text-sky-400 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
-                            >
-                              <span>Inspect Host Architecture</span>
-                              <span aria-hidden="true">-&gt;</span>
-                            </button>
-                          )}
+                        <div className="pt-4 border-t border-[#a69e8e]/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-4">
+                            {project.slug && (
+                              <Link
+                                href={`/projects/${project.slug}`}
+                                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0b4c75] dark:text-sky-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
+                              >
+                                <span>Case Study</span>
+                                <span aria-hidden="true">-&gt;</span>
+                              </Link>
+                            )}
+
+                            {safeGithubUrl ? (
+                              <a
+                                href={safeGithubUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs font-mono text-[#3b414c] dark:text-slate-300 hover:text-[#181c24] dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
+                              >
+                                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                  <path
+                                    fillRule="evenodd"
+                                    clipRule="evenodd"
+                                    d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+                                  />
+                                </svg>
+                                <span>Source ↗</span>
+                              </a>
+                            ) : !project.slug ? (
+                              <button
+                                type="button"
+                                onClick={() => setShowSpecsModal(true)}
+                                className="inline-flex items-center gap-1.5 text-xs font-mono text-[#0b4c75] dark:text-sky-400 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
+                              >
+                                <span>Inspect Host</span>
+                                <span aria-hidden="true">-&gt;</span>
+                              </button>
+                            ) : null}
+                          </div>
 
                           <button
                             type="button"
                             aria-expanded={isExpanded}
                             onClick={() => toggleProjectNotes(project.id)}
-                            className="text-xs font-mono text-[#4b515c] dark:text-slate-400 hover:text-[#1f242d] dark:hover:text-white transition-colors cursor-pointer"
+                            className="text-xs font-mono text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white transition-colors cursor-pointer"
                           >
                             {isExpanded ? 'Hide notes' : 'Technical notes +'}
                           </button>
@@ -1053,17 +1060,17 @@ export default function Workspace({
         </section>
 
         {/* BOTTOM CONTACT SECTION */}
-        <section id="contact" className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <section id="contact" className="section-defer max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
           <RevealOnScroll>
-            <div className="rounded-2xl border border-[#b8b1a3] dark:border-slate-800 bg-[#e3dfd5] dark:bg-[#111827]/90 p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
               <div className="max-w-xl">
-                <p className="font-mono text-xs uppercase tracking-widest text-[#0e5a8a] dark:text-sky-400 mb-2">
+                <p className="font-mono text-xs uppercase tracking-widest text-[#0b4c75] dark:text-sky-400 mb-2">
                   Contact
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-semibold text-[#1f242d] dark:text-white tracking-tight mb-3">
+                <h2 className="text-2xl sm:text-3xl font-semibold text-[#181c24] dark:text-white tracking-tight mb-3">
                   Get in touch
                 </h2>
-                <p className="text-sm sm:text-base text-[#4b515c] dark:text-slate-400 leading-relaxed">
+                <p className="text-sm sm:text-base text-[#3b414c] dark:text-slate-400 leading-relaxed">
                   Open to student software roles, engineering collaborations, and infrastructure
                   discussions. Use the contact form or reach out directly below.
                 </p>
@@ -1072,14 +1079,14 @@ export default function Workspace({
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href="/contact"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#1f242d] hover:bg-[#2c3340] text-[#e3dfd5] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   Open Contact Form -&gt;
                 </Link>
 
                 <a
                   href="mailto:hello@hessellund.dk"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#d8d3c8] dark:bg-[#0d1320] hover:bg-[#cfc9bc] dark:hover:bg-slate-800 border border-[#b8b1a3] dark:border-slate-800 text-sm font-medium text-[#1f242d] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   hello@hessellund.dk
                 </a>
@@ -1088,7 +1095,7 @@ export default function Workspace({
                   type="button"
                   onClick={handleCopyEmail}
                   aria-live="polite"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#d8d3c8] dark:bg-[#0d1320] hover:bg-[#cfc9bc] dark:hover:bg-slate-800 border border-[#b8b1a3] dark:border-slate-800 text-sm font-medium text-[#1f242d] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   {copyStatus === 'copied' ? (
                     <span className="text-emerald-800 dark:text-emerald-400">Copied</span>
@@ -1103,7 +1110,7 @@ export default function Workspace({
                   href="https://github.com/Math289s"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#d8d3c8] dark:bg-[#0d1320] hover:bg-[#cfc9bc] dark:hover:bg-slate-800 border border-[#b8b1a3] dark:border-slate-800 text-sm font-medium text-[#1f242d] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   GitHub
                 </a>
@@ -1112,7 +1119,7 @@ export default function Workspace({
                   href="https://www.linkedin.com/in/mathias-hessellund-bb464a189/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#d8d3c8] dark:bg-[#0d1320] hover:bg-[#cfc9bc] dark:hover:bg-slate-800 border border-[#b8b1a3] dark:border-slate-800 text-sm font-medium text-[#1f242d] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
                   LinkedIn
                 </a>
@@ -1123,12 +1130,12 @@ export default function Workspace({
       </main>
 
       {/* FOOTER */}
-      <footer className="border-t border-[#b8b1a3] dark:border-slate-800/80 py-8 px-4 sm:px-6 text-xs text-[#4b515c] dark:text-slate-400">
+      <footer className="relative z-10 border-t border-[#a69e8e] dark:border-slate-800/80 py-8 px-4 sm:px-6 text-xs text-[#3b414c] dark:text-slate-400">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <p>© {currentYear} Mathias Hessellund. Built with Next.js 16, Tailwind CSS &amp; Directus.</p>
           <div className="flex items-center gap-4 font-mono">
             <span>Dell OptiPlex Micro · ZimaOS</span>
-            <Link href="/llms.txt" className="text-[#0e5a8a] dark:text-sky-400 hover:underline">
+            <Link href="/llms.txt" className="text-[#0b4c75] dark:text-sky-400 hover:underline">
               llms.txt
             </Link>
           </div>
@@ -1138,25 +1145,30 @@ export default function Workspace({
       {/* VS CODE BOTTOM STATUS BAR */}
       <aside
         aria-label="Editor status bar"
-        className="fixed bottom-0 left-0 right-0 h-7 bg-[#cfc9bc] dark:bg-[#0d1320] border-t border-[#b8b1a3] dark:border-slate-800 px-3 flex items-center justify-between text-[11px] font-mono text-[#4b515c] dark:text-slate-400 z-30 select-none"
+        className="fixed bottom-0 left-0 right-0 h-7 bg-[#c1baa9] dark:bg-[#0d1320] border-t border-[#a69e8e] dark:border-slate-800 px-3 flex items-center justify-between text-[11px] font-mono text-[#3b414c] dark:text-slate-400 z-30 select-none"
       >
         <div className="flex items-center gap-3 sm:gap-4 overflow-hidden">
-          <div className="flex items-center gap-1.5 text-[#1f242d] dark:text-slate-200 shrink-0">
-            <svg className="w-3.5 h-3.5 text-[#0e5a8a] dark:text-sky-400" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <div className="flex items-center gap-1.5 text-[#181c24] dark:text-slate-200 shrink-0">
+            <svg className="w-3.5 h-3.5 text-[#0b4c75] dark:text-sky-400" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M11.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm-2.25.75a2.25 2.25 0 113 2.122V6A2.5 2.5 0 0110 8.5H6a1 1 0 00-1 1v1.378a2.251 2.251 0 11-1.5 0V9.5A2.5 2.5 0 016 7h4a1 1 0 001-1v-.628A2.25 2.25 0 019.5 3.25zM4.25 12a.75.75 0 100 1.5.75.75 0 000-1.5zM3.5 3.25a.75.75 0 111.5 0 .75.75 0 01-1.5 0z" />
             </svg>
             <span>main</span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-            <span className="text-[#1f242d] dark:text-slate-300">✓</span>
-            <span>0 errors</span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setStatusQuipIdx((prev) => (prev + 1) % STATUS_BAR_QUIPS.length)}
+            className="hidden sm:flex items-center gap-1.5 shrink-0 hover:text-[#181c24] dark:hover:text-white transition-colors cursor-pointer"
+            title="Click for telemetry status"
+          >
+            <span className="text-[#181c24] dark:text-slate-300">✓</span>
+            <span>{STATUS_BAR_QUIPS[statusQuipIdx]}</span>
+          </button>
 
           <button
             type="button"
             onClick={() => setShowSpecsModal(true)}
-            className="hover:text-[#1f242d] dark:hover:text-white transition-colors flex items-center gap-1.5 truncate cursor-pointer"
+            className="hover:text-[#181c24] dark:hover:text-white transition-colors flex items-center gap-1.5 truncate cursor-pointer"
           >
             <span className="truncate">host: zimaos</span>
           </button>
@@ -1165,36 +1177,80 @@ export default function Workspace({
         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           <button
             type="button"
-            onClick={() => setShowPalette(true)}
-            className="hidden md:inline hover:text-[#1f242d] dark:hover:text-white cursor-pointer"
+            onClick={() => {
+              setHasOpenedPalette(true);
+              setShowPalette(true);
+            }}
+            className="hidden md:inline hover:text-[#181c24] dark:hover:text-white cursor-pointer"
           >
             ⌘K Palette
           </button>
-          <span className="hidden sm:inline text-[#0e5a8a] dark:text-sky-400">TypeScript</span>
+          <span className="hidden sm:inline text-[#0b4c75] dark:text-sky-400">TypeScript</span>
           <button
             type="button"
             onClick={() => {
+              setHasOpenedTerminal(true);
               setShowTerminal((prev) => {
                 const next = !prev;
                 if (next) setTerminalMode('cli');
                 return next;
               });
             }}
-            className="flex items-center gap-1 text-[#0e5a8a] dark:text-sky-400 hover:underline font-semibold cursor-pointer"
+            className="flex items-center gap-1 text-[#0b4c75] dark:text-sky-400 hover:underline font-semibold cursor-pointer"
             aria-expanded={showTerminal}
           >
             <span>CLI</span>
-            <span className="text-[#4b515c] dark:text-slate-400">({showTerminal ? '▼' : '▲'})</span>
+            <span className="text-[#3b414c] dark:text-slate-400">({showTerminal ? '▼' : '▲'})</span>
           </button>
         </div>
       </aside>
 
-      {/* COMMAND PALETTE */}
-      <CommandPalette
-        isOpen={showPalette}
-        onClose={() => setShowPalette(false)}
-        commands={paletteCommands}
-      />
+      {/* KONAMI / NERD ACHIEVEMENT TOAST */}
+      {showAchievementToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-10 right-4 z-40 max-w-sm rounded-xl border border-amber-600/60 dark:border-amber-400/50 bg-[#d8d3c7]/95 dark:bg-[#111827]/95 p-3.5 shadow-xl font-mono text-xs animate-slideUp"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-amber-800 dark:text-amber-300 font-semibold">
+                Achievement Get! How Did We Get Here?
+              </p>
+              <p className="text-[#3b414c] dark:text-slate-300 mt-1">
+                Unlocked Pokédex, Minecraft, Civ &amp; Stellaris commands in ⌘K &amp; CLI.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAchievementToast(false);
+                  runTerminalEasterEgg('wild');
+                }}
+                className="mt-2 px-2.5 py-1 rounded bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500 dark:text-slate-950 font-semibold cursor-pointer"
+              >
+                Open CLI Encounter -&gt;
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAchievementToast(false)}
+              aria-label="Dismiss achievement notification"
+              className="text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* COMMAND PALETTE (lazy-mounted on first use) */}
+      {hasOpenedPalette && (
+        <CommandPalette
+          isOpen={showPalette}
+          onClose={() => setShowPalette(false)}
+          commands={paletteCommands}
+        />
+      )}
 
       {/* HOMELAB SPECS MODAL */}
       {showSpecsModal && (
@@ -1202,80 +1258,92 @@ export default function Workspace({
           role="dialog"
           aria-modal="true"
           aria-labelledby="specs-modal-title"
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') {
+              if (e.shiftKey && document.activeElement === modalCloseBtnRef.current) {
+                e.preventDefault();
+                modalFooterBtnRef.current?.focus();
+              } else if (!e.shiftKey && document.activeElement === modalFooterBtnRef.current) {
+                e.preventDefault();
+                modalCloseBtnRef.current?.focus();
+              }
+            }
+          }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowSpecsModal(false);
           }}
           className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/50 dark:bg-black/75 backdrop-blur-sm animate-fadeIn"
         >
-          <div className="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-[#e3dfd5] dark:bg-[#111827] border border-[#b8b1a3] dark:border-slate-700 rounded-2xl p-5 sm:p-8 shadow-2xl text-[#1f242d] dark:text-slate-200">
+          <div className="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e] dark:border-slate-700 rounded-2xl p-5 sm:p-8 shadow-2xl text-[#181c24] dark:text-slate-200">
             <button
               ref={modalCloseBtnRef}
               type="button"
               onClick={() => setShowSpecsModal(false)}
               aria-label="Close infrastructure modal"
-              className="absolute top-4 right-4 sm:top-6 sm:right-6 text-[#4b515c] dark:text-slate-400 hover:text-[#1f242d] dark:hover:text-white text-base font-semibold w-8 h-8 rounded-lg bg-[#d8d3c8] dark:bg-slate-800 border border-[#b8b1a3] dark:border-slate-700 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white text-base font-semibold w-8 h-8 rounded-lg bg-[#cbc5b8] dark:bg-slate-800 border border-[#a69e8e] dark:border-slate-700 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
               ✕
             </button>
 
             <div className="flex items-center gap-2.5 mb-4 pr-10">
-              <span className="font-mono text-xs text-[#0e5a8a] dark:text-sky-400">NODE //</span>
-              <h3 id="specs-modal-title" className="text-lg sm:text-xl font-semibold text-[#1f242d] dark:text-white tracking-tight">
+              <span className="font-mono text-xs text-[#0b4c75] dark:text-sky-400">NODE //</span>
+              <h3 id="specs-modal-title" className="text-lg sm:text-xl font-semibold text-[#181c24] dark:text-white tracking-tight">
                 ZimaOS Homelab Infrastructure
               </h3>
             </div>
 
-            <p className="text-[#4b515c] dark:text-slate-400 text-sm mb-6 leading-relaxed">
+            <p className="text-[#3b414c] dark:text-slate-400 text-sm mb-6 leading-relaxed">
               Served directly from bare-metal hardware in Denmark with containerized services and
               zero exposed inbound ports.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-              <div className="p-4 rounded-xl bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800">
-                <span className="text-xs text-[#4b515c] dark:text-slate-400 font-mono uppercase block mb-1">Hardware</span>
-                <p className="font-semibold text-[#1f242d] dark:text-white">Dell OptiPlex 7020 Micro</p>
-                <p className="text-xs text-[#4b515c] dark:text-slate-400 mt-1">Ultra-small 1.2L chassis</p>
+              <div className="p-4 rounded-xl bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800">
+                <span className="text-xs text-[#3b414c] dark:text-slate-400 font-mono uppercase block mb-1">Hardware</span>
+                <p className="font-semibold text-[#181c24] dark:text-white">Dell OptiPlex 7020 Micro</p>
+                <p className="text-xs text-[#3b414c] dark:text-slate-400 mt-1">Ultra-small 1.2L chassis</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800">
-                <span className="text-xs text-[#4b515c] dark:text-slate-400 font-mono uppercase block mb-1">Processor</span>
-                <p className="font-semibold text-[#1f242d] dark:text-white">Intel Core i5-14500T</p>
-                <p className="text-xs text-[#4b515c] dark:text-slate-400 mt-1">14 Cores (6P + 8E), 20 Threads, 35W TDP</p>
+              <div className="p-4 rounded-xl bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800">
+                <span className="text-xs text-[#3b414c] dark:text-slate-400 font-mono uppercase block mb-1">Processor</span>
+                <p className="font-semibold text-[#181c24] dark:text-white">Intel Core i5-14500T</p>
+                <p className="text-xs text-[#3b414c] dark:text-slate-400 mt-1">14 Cores (6P + 8E), 20 Threads, 35W TDP</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800">
-                <span className="text-xs text-[#4b515c] dark:text-slate-400 font-mono uppercase block mb-1">Power Draw</span>
-                <p className="font-semibold text-[#1f242d] dark:text-white">~12W Average Idle</p>
-                <p className="text-xs text-[#4b515c] dark:text-slate-400 mt-1">C-states tuned for 24/7 operation</p>
+              <div className="p-4 rounded-xl bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800">
+                <span className="text-xs text-[#3b414c] dark:text-slate-400 font-mono uppercase block mb-1">Power Draw</span>
+                <p className="font-semibold text-[#181c24] dark:text-white">~12W Average Idle</p>
+                <p className="text-xs text-[#3b414c] dark:text-slate-400 mt-1">C-states tuned for 24/7 operation</p>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800">
-                <span className="text-xs text-[#4b515c] dark:text-slate-400 font-mono uppercase block mb-1">Operating System</span>
-                <p className="font-semibold text-[#1f242d] dark:text-white">ZimaOS (Linux)</p>
-                <p className="text-xs text-[#4b515c] dark:text-slate-400 mt-1">Native Docker engine &amp; storage pool</p>
+              <div className="p-4 rounded-xl bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800">
+                <span className="text-xs text-[#3b414c] dark:text-slate-400 font-mono uppercase block mb-1">Operating System</span>
+                <p className="font-semibold text-[#181c24] dark:text-white">ZimaOS (Linux)</p>
+                <p className="text-xs text-[#3b414c] dark:text-slate-400 mt-1">Native Docker engine &amp; storage pool</p>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#d8d3c8] dark:bg-[#0d1320] border border-[#b8b1a3] dark:border-slate-800 mb-6">
-              <span className="text-xs text-[#4b515c] dark:text-slate-400 font-mono uppercase block mb-2">
+            <div className="p-4 rounded-xl bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 mb-6">
+              <span className="text-xs text-[#3b414c] dark:text-slate-400 font-mono uppercase block mb-2">
                 Deployment Pipeline
               </span>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#0e5a8a] dark:text-sky-300">
-                <span className="px-2.5 py-1 rounded bg-[#e3dfd5] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700">Git Push</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#0b4c75] dark:text-sky-300">
+                <span className="px-2.5 py-1 rounded bg-[#d8d3c7] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700">Git Push</span>
                 <span aria-hidden="true">-&gt;</span>
-                <span className="px-2.5 py-1 rounded bg-[#e3dfd5] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700">Webhook</span>
+                <span className="px-2.5 py-1 rounded bg-[#d8d3c7] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700">Webhook</span>
                 <span aria-hidden="true">-&gt;</span>
-                <span className="px-2.5 py-1 rounded bg-[#e3dfd5] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700">Portainer Stack</span>
+                <span className="px-2.5 py-1 rounded bg-[#d8d3c7] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700">Portainer Stack</span>
                 <span aria-hidden="true">-&gt;</span>
-                <span className="px-2.5 py-1 rounded bg-[#e3dfd5] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-700">Cloudflare Zero Trust</span>
+                <span className="px-2.5 py-1 rounded bg-[#d8d3c7] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700">Cloudflare Zero Trust</span>
               </div>
             </div>
 
             <div className="flex justify-end">
               <button
+                ref={modalFooterBtnRef}
                 type="button"
                 onClick={() => setShowSpecsModal(false)}
-                className="w-full sm:w-auto px-5 py-2 bg-[#1f242d] hover:bg-[#2c3340] text-[#e3dfd5] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 font-semibold rounded-lg text-sm transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2 bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 font-semibold rounded-lg text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
               >
                 Close
               </button>
@@ -1284,139 +1352,18 @@ export default function Workspace({
         </div>
       )}
 
-      {/* INTERACTIVE CLI TERMINAL DRAWER */}
-      {showTerminal && (
-        <div
-          role="region"
-          aria-label="Interactive developer terminal"
-          className="fixed bottom-7 left-0 right-0 z-40 bg-[#e3dfd5]/96 dark:bg-[#0d1320]/95 border-t border-[#b8b1a3] dark:border-slate-800 backdrop-blur-xl shadow-2xl animate-slideUp"
-        >
-          <div className="max-w-6xl mx-auto p-3 sm:p-4 flex flex-col h-[70vh] sm:h-96">
-            <div className="flex items-center justify-between pb-2.5 border-b border-[#b8b1a3] dark:border-slate-800 mb-2.5 text-xs font-mono gap-2">
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block" aria-hidden="true" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block" aria-hidden="true" />
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block" aria-hidden="true" />
-                <span className="ml-1.5 text-[#4b515c] dark:text-slate-400 hidden sm:inline">
-                  {terminalMode === 'snake'
-                    ? 'game: retro-snake'
-                    : terminalMode === 'hack'
-                    ? 'game: cyber-decryptor'
-                    : 'mathias@zimaos:~'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto">
-                {terminalMode !== 'cli' ? (
-                  <button
-                    type="button"
-                    onClick={() => setTerminalMode('cli')}
-                    className="px-2.5 py-1 rounded bg-[#d8d3c8] dark:bg-slate-800 hover:bg-[#cfc9bc] dark:hover:bg-slate-700 border border-[#b8b1a3] dark:border-slate-700 text-[11px] text-[#1f242d] dark:text-white font-semibold cursor-pointer transition-colors"
-                  >
-                    &lt;- Back to CLI
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setTerminalMode('snake')}
-                      className="px-2 py-0.5 rounded bg-emerald-200/60 dark:bg-emerald-950/70 border border-emerald-500/40 dark:border-emerald-500/30 text-[11px] text-emerald-900 dark:text-emerald-300 font-semibold cursor-pointer transition-colors"
-                    >
-                      snake
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTerminalMode('hack')}
-                      className="px-2 py-0.5 rounded bg-sky-200/60 dark:bg-sky-950/70 border border-sky-600/30 dark:border-sky-500/30 text-[11px] text-[#0e5a8a] dark:text-sky-300 font-semibold cursor-pointer transition-colors"
-                    >
-                      hack
-                    </button>
-                    <div className="hidden md:flex items-center gap-1.5">
-                      {['neofetch', 'homelab', 'skills', 'clear'].map((c) => (
-                        <button
-                          type="button"
-                          key={c}
-                          onClick={() => executeCommand(c)}
-                          className="px-2 py-0.5 rounded bg-[#d8d3c8] dark:bg-slate-900 border border-[#b8b1a3] dark:border-slate-800 hover:border-[#0e5a8a] dark:hover:border-sky-500/40 text-[11px] text-[#1f242d] dark:text-slate-300 transition-colors cursor-pointer"
-                        >
-                          {c}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowTerminal(false)}
-                aria-label="Close terminal"
-                className="text-[#4b515c] dark:text-slate-400 hover:text-[#1f242d] dark:hover:text-white text-sm px-2 py-0.5 rounded hover:bg-[#cfc9bc] dark:hover:bg-slate-800 cursor-pointer shrink-0"
-              >
-                ✕
-              </button>
-            </div>
-
-            {terminalMode === 'snake' && (
-              <div className="flex-1 overflow-y-auto">
-                <TerminalSnake onExit={() => setTerminalMode('cli')} />
-              </div>
-            )}
-
-            {terminalMode === 'hack' && (
-              <div className="flex-1 overflow-y-auto">
-                <CyberHack onExit={() => setTerminalMode('cli')} />
-              </div>
-            )}
-
-            {terminalMode === 'cli' && (
-              <>
-                <div className="flex-1 overflow-y-auto font-mono text-xs md:text-sm space-y-3 pr-2 scrollbar-thin">
-                  {terminalHistory.map((item) => (
-                    <div key={item.id} className="space-y-1">
-                      <div className="flex items-center gap-2 text-[#4b515c] dark:text-slate-400">
-                        <span className="text-emerald-800 dark:text-emerald-400">mathias@zimaos:~$</span>
-                        <span className="text-[#1f242d] dark:text-white font-semibold">{item.command}</span>
-                      </div>
-                      <div className="pl-4">{item.output}</div>
-                    </div>
-                  ))}
-                  <div ref={terminalEndRef} />
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    executeCommand(terminalInput);
-                  }}
-                  className="pt-2.5 border-t border-[#b8b1a3] dark:border-slate-800 flex items-center gap-2 font-mono text-xs md:text-sm"
-                >
-                  <label htmlFor="cli-input" className="sr-only">
-                    Terminal command input
-                  </label>
-                  <span className="text-emerald-800 dark:text-emerald-400 select-none" aria-hidden="true">
-                    mathias@zimaos:~$
-                  </span>
-                  <input
-                    id="cli-input"
-                    ref={terminalInputRef}
-                    type="text"
-                    value={terminalInput}
-                    onChange={(e) => setTerminalInput(e.target.value)}
-                    placeholder="try: help, neofetch, homelab, snake, hack..."
-                    className="flex-1 bg-transparent border-none outline-none text-[#1f242d] dark:text-white text-base sm:text-sm placeholder-[#636873] dark:placeholder-slate-500"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3 py-1 rounded bg-[#1f242d] hover:bg-[#2c3340] text-[#e3dfd5] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-xs font-semibold cursor-pointer"
-                  >
-                    Run
-                  </button>
-                </form>
-              </>
-            )}
-          </div>
-        </div>
+      {/* INTERACTIVE CLI TERMINAL DRAWER (lazy-mounted on first use) */}
+      {hasOpenedTerminal && (
+        <InteractiveTerminal
+          isOpen={showTerminal}
+          mode={terminalMode}
+          onModeChange={setTerminalMode}
+          onClose={() => setShowTerminal(false)}
+          projectsData={projectsData}
+          onTriggerCanvas={triggerCanvasMode}
+          onOpenSpecs={() => setShowSpecsModal(true)}
+          queuedCommand={queuedTerminalCmd}
+        />
       )}
     </div>
   );

@@ -45,6 +45,18 @@ function sanitizeWebhookUrl(raw: string | undefined): string | null {
   }
 }
 
+function isDiscordWebhook(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      (parsed.hostname === 'discord.com' || parsed.hostname === 'discordapp.com') &&
+      parsed.pathname.startsWith('/api/webhooks/')
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const clientKey = getClientKey(request);
   if (isRateLimited(clientKey)) {
@@ -64,14 +76,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Silent honeypot for automated form bots
   if (typeof body.company === 'string' && body.company.trim().length > 0) {
     return NextResponse.json({ ok: true, mode: 'accepted' });
   }
 
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const email = typeof body.email === 'string' ? body.email.trim() : '';
-  const topic = typeof body.topic === 'string' ? body.topic.trim() : 'General';
+  const topic = typeof body.topic === 'string' ? body.topic.trim().slice(0, 80) : 'General';
   const message = typeof body.message === 'string' ? body.message.trim() : '';
 
   if (name.length < 2 || name.length > 100) {
@@ -102,19 +113,43 @@ export async function POST(request: NextRequest) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000);
     try {
+      const payload = isDiscordWebhook(webhookUrl)
+        ? {
+            username: 'hessellund.dk Contact',
+            allowed_mentions: { parse: [] },
+            embeds: [
+              {
+                title: `New Contact Message: ${topic}`,
+                color: 0x0284c7,
+                fields: [
+                  { name: 'From', value: name, inline: true },
+                  { name: 'Email', value: email, inline: true },
+                  { name: 'Topic', value: topic, inline: true },
+                  { name: 'Message', value: message.slice(0, 1024) },
+                  ...(message.length > 1024
+                    ? [{ name: 'Message (cont.)', value: message.slice(1024, 2000) }]
+                    : []),
+                ],
+                footer: { text: 'hessellund.dk/contact' },
+                timestamp: new Date().toISOString(),
+              },
+            ],
+          }
+        : {
+            content: `New Contact Message (${topic}) from ${name} (${email})\n\n${message}`,
+            name,
+            email,
+            topic,
+            message,
+            source: 'hessellund.dk/contact',
+            timestamp: new Date().toISOString(),
+          };
+
       const res = await fetch(webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({
-          content: `**New Contact Message (${topic})**\n**From:** ${name} (${email})\n\n${message}`,
-          name,
-          email,
-          topic,
-          message,
-          source: 'hessellund.dk/contact',
-          timestamp: new Date().toISOString(),
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) {
@@ -141,6 +176,5 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // No server relay configured yet: acknowledge validation and let client open mailto/copy
   return NextResponse.json({ ok: true, mode: 'mailto_ready' });
 }

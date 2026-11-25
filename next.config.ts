@@ -19,6 +19,13 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   output: 'standalone',
   poweredByHeader: false,
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
+  experimental: {
+    inlineCss: true,
+    cssChunking: true,
+  },
   async headers() {
     return [
       {
