@@ -562,7 +562,12 @@ ${projectsData
       }
 
       case 'curl': {
-        const path = argStr.startsWith('/') ? argStr : `/${argStr || 'llms.txt'}`;
+        const rawTarget = argStr.trim() || 'llms.txt';
+        if (rawTarget.startsWith('//') || /^[a-z]+:/i.test(rawTarget)) {
+          appendEntry(trimmed, <p className="font-mono text-xs text-rose-800 dark:text-rose-400">curl: only same-origin relative paths are allowed.</p>);
+          return;
+        }
+        const path = rawTarget.startsWith('/') ? rawTarget : `/${rawTarget}`;
         if (path.startsWith('/api/')) {
           appendEntry(trimmed, <p className="font-mono text-xs text-amber-800 dark:text-amber-300">POST-only route. Use /contact form to test.</p>);
           return;

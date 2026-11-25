@@ -1,3 +1,5 @@
+import { cache } from 'react';
+
 export interface Project {
   id: number | string;
   title: string;
@@ -197,6 +199,12 @@ function normalizeStringList(raw: unknown): string[] {
   return [];
 }
 
+function sanitizeSlug(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(trimmed) ? trimmed : undefined;
+}
+
 function sanitizeProjects(rawList: unknown): Project[] {
   if (!Array.isArray(rawList)) return [];
 
@@ -208,7 +216,7 @@ function sanitizeProjects(rawList: unknown): Project[] {
       return {
         id: typeof item.id === 'number' || typeof item.id === 'string' ? item.id : `cms-${idx}`,
         title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : 'Untitled Project',
-        slug: typeof item.slug === 'string' && item.slug.trim() ? item.slug.trim() : undefined,
+        slug: sanitizeSlug(item.slug),
         category: typeof item.category === 'string' && item.category.trim() ? item.category.trim() : undefined,
         description: typeof item.description === 'string' ? item.description.trim() : '',
         overview: typeof item.overview === 'string' && item.overview.trim() ? item.overview.trim() : undefined,
@@ -245,7 +253,7 @@ function mergeProjects(cmsProjects: Project[], seeds: Project[]): Project[] {
   return [...extraSeeds.filter((s) => s.slug === 'search-microservice'), ...mergedCms, ...extraSeeds.filter((s) => s.slug !== 'search-microservice')];
 }
 
-export async function getProjects(): Promise<{ projects: Project[]; isLiveDirectus: boolean }> {
+export const getProjects = cache(async (): Promise<{ projects: Project[]; isLiveDirectus: boolean }> => {
   const directusBase = (process.env.DIRECTUS_URL || 'http://192.168.0.195:8055').replace(/\/+$/, '');
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 1500);
@@ -280,7 +288,7 @@ export async function getProjects(): Promise<{ projects: Project[]; isLiveDirect
   } finally {
     clearTimeout(timeoutId);
   }
-}
+});
 
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
   const { projects } = await getProjects();

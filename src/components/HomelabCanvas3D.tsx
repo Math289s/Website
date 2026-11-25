@@ -317,6 +317,7 @@ export default function HomelabCanvas3D({
   }, [externalMode]);
 
   useEffect(() => {
+    if (mode !== 'entropy') return;
     let cancelled = false;
     async function hashSeed() {
       if (typeof window === 'undefined' || !window.crypto?.subtle) return;
@@ -336,7 +337,7 @@ export default function HomelabCanvas3D({
     return () => {
       cancelled = true;
     };
-  }, [entropyText]);
+  }, [entropyText, mode]);
 
   useEffect(() => {
     if (mode === 'burst') {
@@ -402,13 +403,45 @@ export default function HomelabCanvas3D({
     const ro = new ResizeObserver(resize);
     ro.observe(container);
 
+    let rafId = 0;
+    let lastTime = performance.now();
+    let tick = 0;
+
+    const scheduleFrame = () => {
+      if (!rafId && isVisibleRef.current && !document.hidden) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    const stopFrame = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const io = new IntersectionObserver(
       ([entry]) => {
         isVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          scheduleFrame();
+        } else {
+          stopFrame();
+        }
       },
       { threshold: 0.05 }
     );
     io.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopFrame();
+      } else {
+        scheduleFrame();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     // Seed calm initial traffic
     const initColors = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24'];
@@ -422,10 +455,6 @@ export default function HomelabCanvas3D({
         color: initColors[i % initColors.length],
       });
     }
-
-    let rafId = 0;
-    let lastTime = performance.now();
-    let tick = 0;
 
     const nodeMap = new Map(SCENE_NODES.map((n) => [n.id, n]));
 
@@ -520,9 +549,8 @@ export default function HomelabCanvas3D({
     };
 
     const render = (now: number) => {
-      rafId = requestAnimationFrame(render);
       if (!isVisibleRef.current || document.hidden) {
-        lastTime = now;
+        rafId = 0;
         return;
       }
 
@@ -627,16 +655,16 @@ export default function HomelabCanvas3D({
           });
         }
 
+        ctx.beginPath();
         for (let i = 0; i < orbPoints.length; i++) {
           const a = orbPoints[i];
           const b = orbPoints[(i + 1) % orbPoints.length];
-          ctx.beginPath();
           ctx.moveTo(a.sx, a.sy);
           ctx.lineTo(b.sx, b.sy);
-          ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(11, 76, 117, 0.18)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
         }
+        ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(11, 76, 117, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
 
         orbPoints.sort((a, b) => b.depth - a.depth);
         for (const pt of orbPoints) {
@@ -682,6 +710,7 @@ export default function HomelabCanvas3D({
         ctx.fillText(label, centerProj.sx, ly + 10);
         ctx.textBaseline = 'alphabetic';
         screenNodesRef.current = [];
+        rafId = requestAnimationFrame(render);
         return;
       }
 
@@ -692,7 +721,8 @@ export default function HomelabCanvas3D({
       }
       const deployLift = Math.sin(deployProgressRef.current * Math.PI) * 28;
 
-      // Draw 3D connections
+      // Draw 3D connections (single batched stroke call)
+      ctx.beginPath();
       for (const [fromId, toId] of EDGES) {
         const aNode = nodeMap.get(fromId);
         const bNode = nodeMap.get(toId);
@@ -705,13 +735,12 @@ export default function HomelabCanvas3D({
         const sm = project3D(pMid.x, pMid.y, pMid.z + 18, cam.yaw, cam.pitch, cx, cy, scale);
         const s2 = project3D(pEnd.x, pEnd.y, pEnd.z, cam.yaw, cam.pitch, cx, cy, scale);
 
-        ctx.beginPath();
         ctx.moveTo(s1.sx, s1.sy);
         ctx.quadraticCurveTo(sm.sx, sm.sy, s2.sx, s2.sy);
-        ctx.strokeStyle = palette.edgeLine;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
       }
+      ctx.strokeStyle = palette.edgeLine;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
 
       // Draw Cloudflare Zero Trust energy shield ring
       const edgeNode = nodeMap.get('edge');
@@ -966,11 +995,13 @@ export default function HomelabCanvas3D({
         ctx.fillText(node.label, centerProj.sx, ly + 9.5);
       }
       ctx.textBaseline = 'alphabetic';
+      rafId = requestAnimationFrame(render);
     };
 
-    rafId = requestAnimationFrame(render);
+    scheduleFrame();
     return () => {
-      cancelAnimationFrame(rafId);
+      stopFrame();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       mo.disconnect();
       ro.disconnect();
       io.disconnect();
@@ -983,6 +1014,7 @@ export default function HomelabCanvas3D({
     cam.lastX = e.clientX;
     cam.lastY = e.clientY;
     cam.dragDist = 0;
+    e.currentTarget.style.cursor = '';
     setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   };

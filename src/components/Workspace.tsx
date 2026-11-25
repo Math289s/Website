@@ -13,7 +13,7 @@ const AmbientBackground = dynamic(() => import('./AmbientBackground'), { ssr: fa
 const HomelabCanvas3D = dynamic(() => import('./HomelabCanvas3D'), {
   ssr: false,
   loading: () => (
-    <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7] dark:bg-[#111827]/95 h-[495px] animate-pulse" />
+    <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7] dark:bg-[#111827]/95 h-[498px] sm:h-[558px] animate-pulse" />
   ),
 });
 const HomelabSimulator = dynamic(() => import('./HomelabSimulator'), {
@@ -49,6 +49,30 @@ function isSafeHttpUrl(url: string | null | undefined): url is string {
   }
 }
 
+const revealCallbacks = new WeakMap<Element, () => void>();
+let sharedRevealObserver: IntersectionObserver | null = null;
+
+function getSharedRevealObserver(): IntersectionObserver {
+  if (!sharedRevealObserver) {
+    sharedRevealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const cb = revealCallbacks.get(entry.target);
+            if (cb) {
+              cb();
+              revealCallbacks.delete(entry.target);
+            }
+            sharedRevealObserver?.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.05, rootMargin: '80px' }
+    );
+  }
+  return sharedRevealObserver;
+}
+
 function RevealOnScroll({
   children,
   delay = 0,
@@ -63,25 +87,20 @@ function RevealOnScroll({
     const el = ref.current;
     if (!el) return;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(entry.target);
-        }
-      },
-      { threshold: 0.05, rootMargin: '80px' }
-    );
-
+    const observer = getSharedRevealObserver();
+    revealCallbacks.set(el, () => setIsVisible(true));
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      revealCallbacks.delete(el);
+      observer.unobserve(el);
+    };
   }, []);
 
   return (
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-300 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+      className={`transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}
     >
@@ -205,6 +224,7 @@ export default function Workspace({
   const [queuedTerminalCmd, setQueuedTerminalCmd] = useState<{ cmd: string; seq: number } | null>(null);
   const [workbenchTab, setWorkbenchTab] = useState<'canvas' | 'simulator' | 'architecture' | 'crypto'>('canvas');
   const [workbenchMounted, setWorkbenchMounted] = useState(false);
+  const [ambientMounted, setAmbientMounted] = useState(false);
   const [canvasTrigger, setCanvasTrigger] = useState<{ mode: CanvasMode; seq: number } | null>(null);
   const [simTrigger, setSimTrigger] = useState<{ id: SimScenario; seq: number } | null>(null);
   const [expandedProjectIds, setExpandedProjectIds] = useState<Array<string | number>>([]);
@@ -222,6 +242,19 @@ export default function Workspace({
   const konamiPosRef = useRef(0);
 
   useEffect(() => {
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(() => setAmbientMounted(true), { timeout: 600 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = setTimeout(() => setAmbientMounted(true), 150);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     const el = workbenchRef.current;
     if (!el || workbenchMounted) return;
     const io = new IntersectionObserver(
@@ -231,7 +264,7 @@ export default function Workspace({
           io.disconnect();
         }
       },
-      { rootMargin: '320px' }
+      { rootMargin: '120px' }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -503,7 +536,7 @@ export default function Workspace({
 
   return (
     <div className="min-h-screen bg-[#cbc5b8] dark:bg-[#0b0f19] surface-atmosphere text-[#181c24] dark:text-slate-200 font-sans selection:bg-sky-500/25 pb-14 relative overflow-x-hidden">
-      <AmbientBackground />
+      {ambientMounted && <AmbientBackground />}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#d8d3c7] dark:focus:bg-slate-900 focus:text-[#181c24] dark:focus:text-white focus:border focus:border-sky-600 focus:text-sm focus:font-medium"
@@ -745,63 +778,53 @@ export default function Workspace({
                 aria-label="Workbench mode"
                 className="inline-flex flex-wrap gap-1 p-1 rounded-lg bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e] dark:border-slate-800 self-start sm:self-auto text-xs font-medium"
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={workbenchTab === 'canvas'}
-                  onClick={() => setWorkbenchTab('canvas')}
-                  className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                    workbenchTab === 'canvas'
-                      ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
-                      : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
-                  }`}
-                >
-                  3D Interactive
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={workbenchTab === 'simulator'}
-                  onClick={() => setWorkbenchTab('simulator')}
-                  className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                    workbenchTab === 'simulator'
-                      ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
-                      : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
-                  }`}
-                >
-                  Packet Trace
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={workbenchTab === 'architecture'}
-                  onClick={() => setWorkbenchTab('architecture')}
-                  className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                    workbenchTab === 'architecture'
-                      ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
-                      : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
-                  }`}
-                >
-                  Layer Explorer
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={workbenchTab === 'crypto'}
-                  onClick={() => setWorkbenchTab('crypto')}
-                  className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                    workbenchTab === 'crypto'
-                      ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
-                      : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
-                  }`}
-                >
-                  Crypto Hash Lab
-                </button>
+                {(
+                  [
+                    { id: 'canvas', label: '3D Interactive' },
+                    { id: 'simulator', label: 'Packet Trace' },
+                    { id: 'architecture', label: 'Layer Explorer' },
+                    { id: 'crypto', label: 'Crypto Hash Lab' },
+                  ] as const
+                ).map((tab, idx, arr) => {
+                  const selected = workbenchTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      id={`wb-tab-${tab.id}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls="workbench-tabpanel"
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => setWorkbenchTab(tab.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowRight') {
+                          e.preventDefault();
+                          const next = arr[(idx + 1) % arr.length];
+                          setWorkbenchTab(next.id);
+                          document.getElementById(`wb-tab-${next.id}`)?.focus();
+                        } else if (e.key === 'ArrowLeft') {
+                          e.preventDefault();
+                          const prev = arr[(idx - 1 + arr.length) % arr.length];
+                          setWorkbenchTab(prev.id);
+                          document.getElementById(`wb-tab-${prev.id}`)?.focus();
+                        }
+                      }}
+                      className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                        selected
+                          ? 'bg-[#181c24] text-[#d8d3c7] dark:bg-sky-500/20 dark:text-sky-300 border border-[#181c24] dark:border-sky-400/40'
+                          : 'text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white border border-transparent'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {!workbenchMounted ? (
-              <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 h-[495px] flex flex-col items-center justify-center gap-3 p-6 text-center">
+              <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 h-[498px] sm:h-[558px] flex flex-col items-center justify-center gap-3 p-6 text-center">
                 <p className="font-mono text-xs text-[#0b4c75] dark:text-sky-400">
                   Interactive 3D Workbench ready
                 </p>
@@ -814,7 +837,11 @@ export default function Workspace({
                 </button>
               </div>
             ) : (
-              <>
+              <div
+                id="workbench-tabpanel"
+                role="tabpanel"
+                aria-labelledby={`wb-tab-${workbenchTab}`}
+              >
                 {workbenchTab === 'canvas' && (
                   <HomelabCanvas3D externalMode={canvasTrigger} />
                 )}
@@ -823,7 +850,7 @@ export default function Workspace({
                 )}
                 {workbenchTab === 'architecture' && <ArchitectureExplorer />}
                 {workbenchTab === 'crypto' && <CryptoHashLab />}
-              </>
+              </div>
             )}
           </RevealOnScroll>
         </section>
@@ -847,7 +874,7 @@ export default function Workspace({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {skillsData.map((item, idx) => (
               <RevealOnScroll key={item.category} delay={idx * 40}>
-                <div className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 transition-all flex flex-col justify-between">
+                <div className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 transition-colors flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-3">
                       <h3 className="text-base font-semibold text-[#181c24] dark:text-white">
@@ -951,7 +978,7 @@ export default function Workspace({
 
                 return (
                   <RevealOnScroll key={project.id} delay={idx * 35}>
-                    <article className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 sm:p-7 transition-all flex flex-col justify-between">
+                    <article className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 sm:p-7 transition-colors flex flex-col justify-between">
                       <div>
                         <div className="flex items-start justify-between gap-3 mb-2">
                           <div>

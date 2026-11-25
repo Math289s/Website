@@ -162,7 +162,7 @@ export default function AmbientBackground() {
     resize();
 
     const ro = new ResizeObserver(resize);
-    ro.observe(document.documentElement);
+    ro.observe(canvas);
 
     const mo = new MutationObserver(() => {
       const nextDark = document.documentElement.classList.contains('dark');
@@ -375,20 +375,36 @@ export default function AmbientBackground() {
     let lastTime = performance.now();
 
     const loop = (now: number) => {
-      rafId = requestAnimationFrame(loop);
       if (document.hidden) {
-        lastTime = now;
+        rafId = 0;
         return;
       }
       const dt = Math.min((now - lastTime) / 16.667, 2.5);
       lastTime = now;
       drawFrame(dt);
+      rafId = requestAnimationFrame(loop);
     };
 
-    rafId = requestAnimationFrame(loop);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId) {
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(loop);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!document.hidden) {
+      rafId = requestAnimationFrame(loop);
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       ro.disconnect();
       mo.disconnect();
       window.removeEventListener('pointermove', onPointerMove);

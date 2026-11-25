@@ -10,6 +10,29 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://hessellund.dk/contact',
   },
+  openGraph: {
+    title: 'Contact | Mathias Hessellund',
+    description:
+      'Get in touch with Mathias Hessellund, Software Engineering student at SDU, regarding internships, projects, or self-hosted infrastructure.',
+    url: 'https://hessellund.dk/contact',
+    siteName: 'Mathias Hessellund',
+    type: 'website',
+    images: [
+      {
+        url: 'https://hessellund.dk/og-image.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Mathias Hessellund — Software Engineering Portfolio',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Contact | Mathias Hessellund',
+    description:
+      'Get in touch with Mathias Hessellund, Software Engineering student at SDU, regarding internships, projects, or self-hosted infrastructure.',
+    images: ['https://hessellund.dk/og-image.jpg'],
+  },
 };
 
 export default function ContactPage() {

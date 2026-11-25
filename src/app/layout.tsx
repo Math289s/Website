@@ -182,9 +182,11 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} dark scroll-smooth`}
       suppressHydrationWarning
     >
-      <body className="antialiased">
+      <head>
+        <link rel="dns-prefetch" href="https://stats.hessellund.dk" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-
+      </head>
+      <body className="antialiased">
         {/* Umami Analytics (GDPR Compliant - Cookieless) */}
         <Script
           strategy="lazyOnload"

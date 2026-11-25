@@ -104,17 +104,34 @@ export function ArchitectureExplorer() {
         <div
           role="tablist"
           aria-label="Architecture layers"
+          aria-orientation="vertical"
           className="lg:col-span-5 divide-y divide-[#a69e8e] dark:divide-slate-800 border-b lg:border-b-0 lg:border-r border-[#a69e8e] dark:border-slate-800"
         >
-          {ARCH_NODES.map((node) => {
+          {ARCH_NODES.map((node, idx) => {
             const isSelected = node.id === activeNode.id;
             return (
               <button
                 key={node.id}
+                id={`arch-tab-${node.id}`}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                aria-controls={`arch-panel-${node.id}`}
+                tabIndex={isSelected ? 0 : -1}
                 onClick={() => setSelectedId(node.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    const next = ARCH_NODES[(idx + 1) % ARCH_NODES.length];
+                    setSelectedId(next.id);
+                    document.getElementById(`arch-tab-${next.id}`)?.focus();
+                  } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    const prev = ARCH_NODES[(idx - 1 + ARCH_NODES.length) % ARCH_NODES.length];
+                    setSelectedId(prev.id);
+                    document.getElementById(`arch-tab-${prev.id}`)?.focus();
+                  }
+                }}
                 className={`w-full text-left px-5 py-4 transition-colors cursor-pointer flex items-start gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 ${
                   isSelected
                     ? 'bg-[#c1baa9] dark:bg-slate-800/70 text-[#181c24] dark:text-white'
@@ -134,7 +151,7 @@ export function ArchitectureExplorer() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium truncate">{node.title}</span>
                     {isSelected && (
-                      <span className="font-mono text-[11px] text-[#0b4c75] dark:text-sky-400 shrink-0">
+                      <span className="font-mono text-[11px] text-[#0b4c75] dark:text-sky-400 shrink-0" aria-hidden="true">
                         -&gt;
                       </span>
                     )}
@@ -148,7 +165,12 @@ export function ArchitectureExplorer() {
           })}
         </div>
 
-        <div role="tabpanel" className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-6">
+        <div
+          id={`arch-panel-${activeNode.id}`}
+          role="tabpanel"
+          aria-labelledby={`arch-tab-${activeNode.id}`}
+          className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-6"
+        >
           <div className="space-y-4">
             <span className="font-mono text-xs text-[#0b4c75] dark:text-sky-400 block">
               STAGE {activeNode.step} · {activeNode.subtitle.toUpperCase()}
