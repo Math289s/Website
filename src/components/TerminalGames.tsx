@@ -13,12 +13,75 @@ interface Point {
 
 type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
 type GameStatus = 'READY' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'WON';
+type GameMode = 'classic' | 'wrap' | 'maze' | 'blitz';
+
+interface ModeConfig {
+  id: GameMode;
+  label: string;
+  baseStepMs: number;
+  minStepMs: number;
+  pointsPerApple: number;
+  wrapWalls: boolean;
+  obstacles: Point[];
+}
 
 const GRID_W = 18;
 const GRID_H = 12;
-const BASE_STEP_MS = 115;
-const MIN_STEP_MS = 78;
 const MAX_DIR_QUEUE = 3;
+const MIN_APPLES = 1;
+const MAX_APPLES = 10;
+
+const MAZE_OBSTACLES: Point[] = [
+  { x: 4, y: 3 },
+  { x: 4, y: 4 },
+  { x: 13, y: 3 },
+  { x: 13, y: 4 },
+  { x: 4, y: 7 },
+  { x: 4, y: 8 },
+  { x: 13, y: 7 },
+  { x: 13, y: 8 },
+];
+
+const GAME_MODES: Record<GameMode, ModeConfig> = {
+  classic: {
+    id: 'classic',
+    label: 'Classic',
+    baseStepMs: 142,
+    minStepMs: 92,
+    pointsPerApple: 10,
+    wrapWalls: false,
+    obstacles: [],
+  },
+  wrap: {
+    id: 'wrap',
+    label: 'Wrap',
+    baseStepMs: 142,
+    minStepMs: 92,
+    pointsPerApple: 10,
+    wrapWalls: true,
+    obstacles: [],
+  },
+  maze: {
+    id: 'maze',
+    label: 'Maze',
+    baseStepMs: 148,
+    minStepMs: 96,
+    pointsPerApple: 15,
+    wrapWalls: false,
+    obstacles: MAZE_OBSTACLES,
+  },
+  blitz: {
+    id: 'blitz',
+    label: 'Blitz',
+    baseStepMs: 108,
+    minStepMs: 72,
+    pointsPerApple: 20,
+    wrapWalls: false,
+    obstacles: [],
+  },
+};
+
+const MODE_ORDER: GameMode[] = ['classic', 'wrap', 'maze', 'blitz'];
 
 const INITIAL_SNAKE: Point[] = [
   { x: 8, y: 6 },
@@ -37,8 +100,9 @@ function isOpposite(a: Direction, b: Direction): boolean {
   );
 }
 
-function getStepDurationMs(score: number): number {
-  return Math.max(MIN_STEP_MS, BASE_STEP_MS - Math.floor(score / 30) * 2);
+function getStepDurationMs(score: number, mode: GameMode): number {
+  const cfg = GAME_MODES[mode];
+  return Math.max(cfg.minStepMs, cfg.baseStepMs - Math.floor(score / 40) * 2);
 }
 
 function enqueueDirection(
@@ -69,11 +133,33 @@ function pickFreeCell(occupied: Point[]): Point | null {
   return free[Math.floor(Math.random() * free.length)];
 }
 
+function createInitialApples(mode: GameMode, count: number): Point[] {
+  const obstacles = GAME_MODES[mode].obstacles;
+  const apples: Point[] = [];
+  const isOccupied = (pt: Point) =>
+    INITIAL_SNAKE.some((s) => s.x === pt.x && s.y === pt.y) ||
+    obstacles.some((o) => o.x === pt.x && o.y === pt.y) ||
+    apples.some((a) => a.x === pt.x && a.y === pt.y);
+
+  if (!isOccupied(INITIAL_FOOD)) {
+    apples.push(INITIAL_FOOD);
+  }
+
+  while (apples.length < count) {
+    const next = pickFreeCell([...INITIAL_SNAKE, ...obstacles, ...apples]);
+    if (!next) break;
+    apples.push(next);
+  }
+  return apples;
+}
+
 interface SnakeSimState {
+  mode: GameMode;
+  targetAppleCount: number;
   prevSnake: Point[];
   currSnake: Point[];
-  food: Point;
-  ateThisStep: boolean;
+  apples: Point[];
+  eatingApple: Point | null;
   activeDir: Direction;
   dirQueue: Direction[];
   score: number;
@@ -82,12 +168,14 @@ interface SnakeSimState {
   lastFrameTime: number | null;
 }
 
-function createInitialSimState(food: Point = INITIAL_FOOD): SnakeSimState {
+function createInitialSimState(mode: GameMode = 'classic', appleCount = 1): SnakeSimState {
   return {
+    mode,
+    targetAppleCount: appleCount,
     prevSnake: INITIAL_SNAKE,
     currSnake: INITIAL_SNAKE,
-    food,
-    ateThisStep: false,
+    apples: createInitialApples(mode, appleCount),
+    eatingApple: null,
     activeDir: 'RIGHT',
     dirQueue: [],
     score: 0,
@@ -95,6 +183,21 @@ function createInitialSimState(food: Point = INITIAL_FOOD): SnakeSimState {
     stepProgress: 1,
     lastFrameTime: null,
   };
+}
+
+function getHighScoreStorageKey(mode: GameMode): string {
+  return mode === 'classic' ? 'snake_highscore' : `snake_highscore_${mode}`;
+}
+
+function readHighScore(mode: GameMode): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const saved = window.localStorage.getItem(getHighScoreStorageKey(mode));
+    const parsed = saved ? parseInt(saved, 10) : 0;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
 }
 
 function drawRoundedRect(
@@ -115,6 +218,20 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function isWrappedStep(a: Point, b: Point): boolean {
+  return Math.abs(b.x - a.x) > 1 || Math.abs(b.y - a.y) > 1;
+}
+
+function getStepDelta(a: Point, b: Point): Point {
+  if (!isWrappedStep(a, b)) {
+    return { x: b.x - a.x, y: b.y - a.y };
+  }
+  if (Math.abs(b.x - a.x) > 1) {
+    return { x: b.x - a.x > 1 ? -1 : 1, y: 0 };
+  }
+  return { x: 0, y: b.y - a.y > 1 ? -1 : 1 };
+}
+
 function drawSnakeCanvas(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -124,6 +241,7 @@ function drawSnakeCanvas(
   reducedMotion: boolean
 ) {
   const isDark = document.documentElement.classList.contains('dark');
+  const modeCfg = GAME_MODES[sim.mode];
   const pad = 6;
   const gap = 2;
   const innerW = width - pad * 2;
@@ -132,9 +250,9 @@ function drawSnakeCanvas(
   const cellH = (innerH - gap * (GRID_H - 1)) / GRID_H;
   const cellSize = Math.min(cellW, cellH);
 
-  const cellCenter = (p: Point): Point => ({
-    x: pad + p.x * (cellW + gap) + cellW / 2,
-    y: pad + p.y * (cellH + gap) + cellH / 2,
+  const toPixel = (gx: number, gy: number): Point => ({
+    x: pad + gx * (cellW + gap) + cellW / 2,
+    y: pad + gy * (cellH + gap) + cellH / 2,
   });
 
   // Board background
@@ -152,6 +270,21 @@ function drawSnakeCanvas(
     }
   }
 
+  // Draw obstacles for Maze mode
+  if (modeCfg.obstacles.length > 0) {
+    for (const obs of modeCfg.obstacles) {
+      const ox = pad + obs.x * (cellW + gap);
+      const oy = pad + obs.y * (cellH + gap);
+      ctx.fillStyle = isDark ? '#334155' : '#646b77';
+      drawRoundedRect(ctx, ox + 0.5, oy + 0.5, cellW - 1, cellH - 1, 3);
+      ctx.fill();
+
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(24, 28, 36, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
   // Visual progress (snap immediately to target cell when reduced-motion is preferred)
   const isInterpolating = sim.prevSnake !== sim.currSnake;
   const p = isInterpolating
@@ -160,22 +293,44 @@ function drawSnakeCanvas(
       : Math.min(1, Math.max(0, sim.stepProgress))
     : 1;
 
-  // Draw food (shrinks smoothly as the snake swallows it)
-  let foodScale = reducedMotion ? 1 : 1 + 0.07 * Math.sin(now * 0.006);
-  if (sim.ateThisStep) {
-    const swallow = Math.max(0, (p - 0.25) / 0.75);
-    foodScale *= Math.max(0, 1 - swallow);
-  }
-  if (foodScale > 0.02) {
-    const fc = cellCenter(sim.food);
+  // Draw apples (each pulses gently; the apple being eaten shrinks as the head reaches it)
+  for (const apple of sim.apples) {
+    let foodScale = reducedMotion ? 1 : 1 + 0.07 * Math.sin(now * 0.006 + apple.x + apple.y);
+    const isBeingEaten =
+      sim.eatingApple !== null &&
+      sim.eatingApple.x === apple.x &&
+      sim.eatingApple.y === apple.y;
+
+    if (isBeingEaten) {
+      const swallow = Math.max(0, (p - 0.25) / 0.75);
+      foodScale *= Math.max(0, 1 - swallow);
+    }
+
+    if (foodScale <= 0.02) continue;
+
+    const fc = toPixel(apple.x, apple.y);
     const radius = cellSize * 0.34 * foodScale;
 
     ctx.save();
     if (!reducedMotion) {
-      ctx.shadowColor = isDark ? 'rgba(56, 189, 248, 0.55)' : 'rgba(11, 76, 117, 0.35)';
+      ctx.shadowColor =
+        sim.mode === 'blitz'
+          ? isDark
+            ? 'rgba(251, 191, 36, 0.5)'
+            : 'rgba(180, 83, 9, 0.35)'
+          : isDark
+          ? 'rgba(56, 189, 248, 0.55)'
+          : 'rgba(11, 76, 117, 0.35)';
       ctx.shadowBlur = 8;
     }
-    ctx.fillStyle = isDark ? '#38bdf8' : '#0b4c75';
+    ctx.fillStyle =
+      sim.mode === 'blitz'
+        ? isDark
+          ? '#fbbf24'
+          : '#b45309'
+        : isDark
+        ? '#38bdf8'
+        : '#0b4c75';
     ctx.beginPath();
     ctx.arc(fc.x, fc.y, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -189,64 +344,120 @@ function drawSnakeCanvas(
     ctx.restore();
   }
 
-  // Build interpolated centerline polyline from head to tail
+  // Build continuous polyline segments in grid space (splitting cleanly across portal wraps)
+  const gridPaths: Point[][] = [];
+  let currentPath: Point[] = [];
+  const pushSegment = (a: Point, b: Point) => {
+    if (isWrappedStep(a, b)) {
+      const d = getStepDelta(a, b);
+      currentPath.push({ x: a.x + d.x * 0.55, y: a.y + d.y * 0.55 });
+      gridPaths.push(currentPath);
+      currentPath = [{ x: b.x - d.x * 0.55, y: b.y - d.y * 0.55 }, b];
+    } else {
+      currentPath.push(b);
+    }
+  };
+
   const prev = sim.prevSnake;
   const curr = sim.currSnake;
-  const rawPoints: Point[] = [];
+  let headGridPt: Point = curr[0];
 
   if (!isInterpolating) {
-    for (let i = 0; i < curr.length; i++) {
-      rawPoints.push(cellCenter(curr[i]));
+    currentPath = [curr[0]];
+    for (let i = 1; i < curr.length; i++) {
+      pushSegment(curr[i - 1], curr[i]);
     }
+    gridPaths.push(currentPath);
   } else {
-    const prevHead = cellCenter(prev[0]);
-    const currHead = cellCenter(curr[0]);
-    rawPoints.push({
-      x: prevHead.x + (currHead.x - prevHead.x) * p,
-      y: prevHead.y + (currHead.y - prevHead.y) * p,
-    });
+    const pHead = prev[0];
+    const cHead = curr[0];
+    const headWrapped = isWrappedStep(pHead, cHead);
+    const headDelta = getStepDelta(pHead, cHead);
 
-    if (sim.ateThisStep) {
-      for (let i = 0; i < prev.length; i++) {
-        rawPoints.push(cellCenter(prev[i]));
-      }
+    if (!headWrapped) {
+      headGridPt = {
+        x: pHead.x + headDelta.x * p,
+        y: pHead.y + headDelta.y * p,
+      };
+      currentPath = [headGridPt, pHead];
+    } else if (p < 0.5) {
+      headGridPt = {
+        x: pHead.x + headDelta.x * p,
+        y: pHead.y + headDelta.y * p,
+      };
+      currentPath = [headGridPt, pHead];
     } else {
-      for (let i = 0; i < prev.length - 1; i++) {
-        rawPoints.push(cellCenter(prev[i]));
-      }
-      if (prev.length >= 2) {
-        const prevTail = cellCenter(prev[prev.length - 1]);
-        const nextTail = cellCenter(prev[prev.length - 2]);
-        rawPoints.push({
-          x: prevTail.x + (nextTail.x - prevTail.x) * p,
-          y: prevTail.y + (nextTail.y - prevTail.y) * p,
+      headGridPt = {
+        x: cHead.x - headDelta.x * (1 - p),
+        y: cHead.y - headDelta.y * (1 - p),
+      };
+      gridPaths.push([headGridPt, { x: cHead.x - headDelta.x * 0.55, y: cHead.y - headDelta.y * 0.55 }]);
+      currentPath = [{ x: pHead.x + headDelta.x * 0.55, y: pHead.y + headDelta.y * 0.55 }, pHead];
+    }
+
+    const bodyEnd = sim.eatingApple ? prev.length : prev.length - 1;
+    for (let i = 1; i < bodyEnd; i++) {
+      pushSegment(prev[i - 1], prev[i]);
+    }
+
+    if (!sim.eatingApple && prev.length >= 2) {
+      const pTail = prev[prev.length - 1];
+      const nTail = prev[prev.length - 2];
+      const tailWrapped = isWrappedStep(pTail, nTail);
+      const tailDelta = getStepDelta(pTail, nTail);
+
+      if (!tailWrapped) {
+        currentPath.push({
+          x: pTail.x + tailDelta.x * p,
+          y: pTail.y + tailDelta.y * p,
+        });
+      } else if (p < 0.5) {
+        pushSegment(nTail, pTail);
+        // Replace final pTail with interpolated exiting tail
+        currentPath[currentPath.length - 1] = {
+          x: pTail.x + tailDelta.x * p,
+          y: pTail.y + tailDelta.y * p,
+        };
+      } else {
+        currentPath.push({
+          x: nTail.x - tailDelta.x * (1 - p),
+          y: nTail.y - tailDelta.y * (1 - p),
         });
       }
     }
+
+    gridPaths.push(currentPath);
   }
 
-  // Deduplicate consecutive near-identical points to avoid zero-length Canvas joins
-  const points: Point[] = [];
-  for (const pt of rawPoints) {
-    const last = points[points.length - 1];
-    if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 0.05) {
-      points.push(pt);
+  // Clip snake drawing to inner board bounds so wrapped edges exit/enter cleanly
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(pad, pad, innerW, innerH);
+  ctx.clip();
+
+  // Draw continuous smooth body across all non-wrapped subpaths
+  for (const path of gridPaths) {
+    const pixelPts: Point[] = [];
+    for (const gp of path) {
+      const px = toPixel(gp.x, gp.y);
+      const last = pixelPts[pixelPts.length - 1];
+      if (!last || Math.hypot(px.x - last.x, px.y - last.y) > 0.05) {
+        pixelPts.push(px);
+      }
     }
-  }
+    if (pixelPts.length < 2) continue;
 
-  // Draw continuous smooth body
-  if (points.length >= 2) {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
-    for (let i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i].x, points[i].y);
+    ctx.moveTo(pixelPts[0].x, pixelPts[0].y);
+    for (let i = 1; i < pixelPts.length; i++) {
+      ctx.lineTo(pixelPts[i].x, pixelPts[i].y);
     }
     ctx.lineWidth = cellSize * 0.78;
-    ctx.strokeStyle = isDark ? '#059669' : '#059669';
+    ctx.strokeStyle = '#059669';
     ctx.stroke();
 
     // Subtle inner spine highlight for depth
@@ -257,7 +468,7 @@ function drawSnakeCanvas(
   }
 
   // Draw head capsule + directional eyes
-  const headCenter = points[0] ?? cellCenter(curr[0]);
+  const headCenter = toPixel(headGridPt.x, headGridPt.y);
   const headRadius = cellSize * 0.44;
   ctx.save();
   ctx.fillStyle =
@@ -295,23 +506,17 @@ function drawSnakeCanvas(
     ctx.fill();
   }
   ctx.restore();
+  ctx.restore();
 }
 
 export function TerminalSnake({ onExit }: { onExit: () => void }) {
+  const [mode, setMode] = useState<GameMode>('classic');
+  const [appleCount, setAppleCount] = useState(1);
   const [score, setScore] = useState(0);
   const [status, setStatus] = useState<GameStatus>('READY');
-  const [savedHighScore, setSavedHighScore] = useState<number>(() => {
-    if (typeof window === 'undefined') return 0;
-    try {
-      const saved = window.localStorage.getItem('snake_highscore');
-      const parsed = saved ? parseInt(saved, 10) : 0;
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-    } catch {
-      return 0;
-    }
-  });
+  const [savedHighScore, setSavedHighScore] = useState<number>(() => readHighScore('classic'));
 
-  const simRef = useRef<SnakeSimState>(createInitialSimState());
+  const simRef = useRef<SnakeSimState>(createInitialSimState('classic', 1));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const boardContainerRef = useRef<HTMLDivElement | null>(null);
   const touchStartRef = useRef<Point | null>(null);
@@ -322,12 +527,12 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     if (score > savedHighScore) {
       try {
-        window.localStorage.setItem('snake_highscore', String(score));
+        window.localStorage.setItem(getHighScoreStorageKey(mode), String(score));
       } catch {
         // Ignore storage errors
       }
     }
-  }, [score, savedHighScore]);
+  }, [score, savedHighScore, mode]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -388,13 +593,71 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
     }
   }, [renderCanvasFrame]);
 
-  const resetGame = useCallback(() => {
-    const nextFood = pickFreeCell(INITIAL_SNAKE) ?? INITIAL_FOOD;
-    simRef.current = createInitialSimState(nextFood);
-    setScore(0);
-    setStatus('READY');
-    renderCanvasFrame();
-  }, [renderCanvasFrame]);
+  const resetGame = useCallback(
+    (nextMode: GameMode = simRef.current.mode, nextAppleCount: number = simRef.current.targetAppleCount) => {
+      simRef.current = createInitialSimState(nextMode, nextAppleCount);
+      setScore(0);
+      setStatus('READY');
+      renderCanvasFrame();
+    },
+    [renderCanvasFrame]
+  );
+
+  const handleModeChange = useCallback(
+    (nextMode: GameMode) => {
+      if (nextMode === simRef.current.mode && simRef.current.status === 'READY') return;
+      if (simRef.current.score > savedHighScore) {
+        try {
+          window.localStorage.setItem(getHighScoreStorageKey(simRef.current.mode), String(simRef.current.score));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      setMode(nextMode);
+      setSavedHighScore(readHighScore(nextMode));
+      resetGame(nextMode, simRef.current.targetAppleCount);
+    },
+    [resetGame, savedHighScore]
+  );
+
+  const handleAppleCountChange = useCallback(
+    (delta: number) => {
+      const sim = simRef.current;
+      const nextCount = Math.min(MAX_APPLES, Math.max(MIN_APPLES, sim.targetAppleCount + delta));
+      if (nextCount === sim.targetAppleCount) return;
+
+      sim.targetAppleCount = nextCount;
+      setAppleCount(nextCount);
+
+      if (sim.status === 'GAME_OVER' || sim.status === 'WON') {
+        return;
+      }
+
+      const obstacles = GAME_MODES[sim.mode].obstacles;
+      if (nextCount > sim.apples.length) {
+        while (sim.apples.length < nextCount) {
+          const next = pickFreeCell([...sim.currSnake, ...obstacles, ...sim.apples]);
+          if (!next) break;
+          sim.apples.push(next);
+        }
+      } else if (nextCount < sim.apples.length) {
+        for (let i = sim.apples.length - 1; i >= 0 && sim.apples.length > nextCount; i--) {
+          const candidate = sim.apples[i];
+          if (
+            sim.eatingApple &&
+            candidate.x === sim.eatingApple.x &&
+            candidate.y === sim.eatingApple.y
+          ) {
+            continue;
+          }
+          sim.apples.splice(i, 1);
+        }
+      }
+
+      renderCanvasFrame();
+    },
+    [renderCanvasFrame]
+  );
 
   const queueDirection = useCallback((dir: Direction) => {
     const sim = simRef.current;
@@ -510,30 +773,39 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
     let rafId = 0;
 
     const advanceStep = (sim: SnakeSimState) => {
-      if (sim.ateThisStep) {
-        sim.score += 10;
-        setScore(sim.score);
-        sim.ateThisStep = false;
+      const cfg = GAME_MODES[sim.mode];
 
-        const nextFood = pickFreeCell(sim.currSnake);
-        if (!nextFood) {
+      if (sim.eatingApple) {
+        const eaten = sim.eatingApple;
+        sim.eatingApple = null;
+        sim.apples = sim.apples.filter((a) => a.x !== eaten.x || a.y !== eaten.y);
+        sim.score += cfg.pointsPerApple;
+        setScore(sim.score);
+
+        while (sim.apples.length < sim.targetAppleCount) {
+          const nextFood = pickFreeCell([...sim.currSnake, ...cfg.obstacles, ...sim.apples]);
+          if (!nextFood) break;
+          sim.apples.push(nextFood);
+        }
+
+        if (sim.apples.length === 0) {
           sim.prevSnake = sim.currSnake;
           sim.stepProgress = 1;
           sim.status = 'WON';
           setStatus('WON');
           return;
         }
-        sim.food = nextFood;
       }
 
       const nextDir = sim.dirQueue.shift() ?? sim.activeDir;
       const currentHead = sim.currSnake[0];
-      const nextHead: Point = {
-        x: currentHead.x + (nextDir === 'RIGHT' ? 1 : nextDir === 'LEFT' ? -1 : 0),
-        y: currentHead.y + (nextDir === 'DOWN' ? 1 : nextDir === 'UP' ? -1 : 0),
-      };
+      let nextX = currentHead.x + (nextDir === 'RIGHT' ? 1 : nextDir === 'LEFT' ? -1 : 0);
+      let nextY = currentHead.y + (nextDir === 'DOWN' ? 1 : nextDir === 'UP' ? -1 : 0);
 
-      if (nextHead.x < 0 || nextHead.x >= GRID_W || nextHead.y < 0 || nextHead.y >= GRID_H) {
+      if (cfg.wrapWalls) {
+        nextX = (nextX + GRID_W) % GRID_W;
+        nextY = (nextY + GRID_H) % GRID_H;
+      } else if (nextX < 0 || nextX >= GRID_W || nextY < 0 || nextY >= GRID_H) {
         sim.activeDir = nextDir;
         sim.prevSnake = sim.currSnake;
         sim.stepProgress = 1;
@@ -542,8 +814,19 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
         return;
       }
 
-      const willEat = nextHead.x === sim.food.x && nextHead.y === sim.food.y;
-      const bodyToCheck = willEat ? sim.currSnake : sim.currSnake.slice(0, -1);
+      const nextHead: Point = { x: nextX, y: nextY };
+
+      if (cfg.obstacles.some((o) => o.x === nextHead.x && o.y === nextHead.y)) {
+        sim.activeDir = nextDir;
+        sim.prevSnake = sim.currSnake;
+        sim.stepProgress = 1;
+        sim.status = 'GAME_OVER';
+        setStatus('GAME_OVER');
+        return;
+      }
+
+      const matchedApple = sim.apples.find((a) => a.x === nextHead.x && a.y === nextHead.y) ?? null;
+      const bodyToCheck = matchedApple ? sim.currSnake : sim.currSnake.slice(0, -1);
       if (bodyToCheck.some((segment) => segment.x === nextHead.x && segment.y === nextHead.y)) {
         sim.activeDir = nextDir;
         sim.prevSnake = sim.currSnake;
@@ -554,10 +837,10 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
       }
 
       sim.prevSnake = sim.currSnake;
-      sim.currSnake = willEat
+      sim.currSnake = matchedApple
         ? [nextHead, ...sim.currSnake]
         : [nextHead, ...sim.currSnake.slice(0, -1)];
-      sim.ateThisStep = willEat;
+      sim.eatingApple = matchedApple;
       sim.activeDir = nextDir;
     };
 
@@ -565,7 +848,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
       const sim = simRef.current;
       if (sim.status !== 'PLAYING') return;
 
-      const stepMs = getStepDurationMs(sim.score);
+      const stepMs = getStepDurationMs(sim.score, sim.mode);
       const rawDt = sim.lastFrameTime === null ? 0 : now - sim.lastFrameTime;
       sim.lastFrameTime = now;
 
@@ -619,6 +902,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
   };
 
   const isFinished = status === 'GAME_OVER' || status === 'WON';
+  const modeInfo = GAME_MODES[mode];
 
   const renderDpadButton = (dir: Direction, label: string, symbol: string) => (
     <button
@@ -637,7 +921,7 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
 
   return (
     <div className="flex flex-col items-center justify-center p-2 text-[#181c24] dark:text-slate-300 font-mono select-none">
-      <div className="w-full max-w-[360px] flex items-center justify-between text-xs mb-2 px-1">
+      <div className="w-full max-w-[360px] flex items-center justify-between text-xs mb-1.5 px-1">
         <div className="flex items-center gap-3 tabular-nums" aria-live="polite">
           <span className="text-emerald-800 dark:text-emerald-400 font-semibold">SCORE: {score}</span>
           <span className="text-[#3b414c] dark:text-slate-400">HI: {displayHighScore}</span>
@@ -670,6 +954,54 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
         </div>
       </div>
 
+      <div className="w-full max-w-[360px] flex items-center justify-between gap-2 mb-2 px-1">
+        <div className="flex items-center gap-1" role="group" aria-label="Snake game mode">
+          {MODE_ORDER.map((m) => {
+            const active = mode === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => handleModeChange(m)}
+                aria-pressed={active}
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+                  active
+                    ? 'bg-emerald-700 text-white border-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/50'
+                    : 'bg-[#c1baa9]/70 dark:bg-slate-900 border-[#a69e8e] dark:border-slate-800 text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-slate-200'
+                }`}
+              >
+                {GAME_MODES[m].label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1 text-[10px]" role="group" aria-label="Apple count">
+          <span className="text-[#3b414c] dark:text-slate-400 mr-0.5">Apples</span>
+          <button
+            type="button"
+            onClick={() => handleAppleCountChange(-1)}
+            disabled={appleCount <= MIN_APPLES}
+            aria-label="Decrease apple count"
+            className="w-5 h-5 rounded bg-[#c1baa9] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700 text-[#181c24] dark:text-slate-200 font-bold flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          >
+            -
+          </button>
+          <span className="w-4 text-center tabular-nums font-semibold text-[#0b4c75] dark:text-sky-400">
+            {appleCount}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleAppleCountChange(1)}
+            disabled={appleCount >= MAX_APPLES}
+            aria-label="Increase apple count"
+            className="w-5 h-5 rounded bg-[#c1baa9] dark:bg-slate-900 border border-[#a69e8e] dark:border-slate-700 text-[#181c24] dark:text-slate-200 font-bold flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
       <div
         ref={boardContainerRef}
         onTouchStart={handleTouchStart}
@@ -680,17 +1012,23 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={`Snake game board, score ${score}, status ${status.toLowerCase()}`}
+          aria-label={`Snake game board, mode ${modeInfo.label}, ${appleCount} apples, score ${score}, status ${status.toLowerCase()}`}
           className="block w-full h-full"
         />
 
         {status === 'READY' && (
           <div className="absolute inset-0 bg-[#d8d3c7]/92 dark:bg-[#0b0f19]/88 backdrop-blur-xs flex flex-col items-center justify-center p-4 rounded-lg z-10 animate-fadeIn">
             <span className="text-emerald-800 dark:text-emerald-400 font-semibold text-sm tracking-wider mb-1">
-              [READY TO PLAY]
+              [{modeInfo.label.toUpperCase()} MODE]
             </span>
             <p className="text-[11px] text-[#3b414c] dark:text-slate-400 text-center mb-3">
-              Use Arrow keys, WASD, swipe, or D-pad to steer
+              {mode === 'wrap'
+                ? 'Walls wrap around · Arrow keys, WASD, or swipe'
+                : mode === 'maze'
+                ? 'Avoid obstacles · +15 pts per apple'
+                : mode === 'blitz'
+                ? 'High speed arcade · +20 pts per apple'
+                : 'Use Arrow keys, WASD, swipe, or D-pad to steer'}
             </p>
             <button
               type="button"
@@ -727,11 +1065,11 @@ export function TerminalSnake({ onExit }: { onExit: () => void }) {
               {status === 'WON' ? '[GRID CLEARED]' : '[GAME OVER]'}
             </span>
             <p className="text-xs text-[#3b414c] dark:text-slate-400 mb-3 tabular-nums">
-              Final Score: {score}
+              Final Score: {score} ({modeInfo.label})
             </p>
             <button
               type="button"
-              onClick={resetGame}
+              onClick={() => resetGame()}
               className="px-4 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
             >
               Play Again (Space)
