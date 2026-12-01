@@ -11,6 +11,7 @@ export interface Project {
   highlights?: string[];
   tech_stack: string[];
   github_url: string | null;
+  live_url?: string | null;
 }
 
 export const fallbackProjects: Project[] = [
@@ -162,6 +163,37 @@ export const fallbackProjects: Project[] = [
     ],
     github_url: 'https://github.com/Math289s/Website',
   },
+  {
+    id: 5,
+    title: 'JHE Regnskab (jheregnskab.dk)',
+    slug: 'jheregnskab',
+    category: 'Web',
+    description:
+      'Production business website built for my dad’s Danish bookkeeping firm in Vojens, featuring services, FAQ, Danish GDPR/legal pages, and an email-backed contact API.',
+    overview:
+      'Built and deployed a fast, accessible website for my dad’s accounting and bookkeeping practice (JHE Regnskab). Centralizes company metadata, services, and legal compliance pages while delivering contact inquiries through SMTP/Resend with honeypot and rate-limit protection.',
+    architecture: [
+      'Next.js 16 App Router, React 19, TypeScript, and Tailwind CSS v4 with light/dark theme support.',
+      'Centralized Danish business copy, services, process steps, and legal pages (GDPR, Databehandleraftale, Handelsbetingelser, Disclaimer).',
+      'Rate-limited /api/contact endpoint with honeypot filtering and Nodemailer SMTP / Resend / webhook delivery.',
+      'Packaged as a standalone Docker container with /api/health checks, sitemap.xml, and robots.txt.',
+    ],
+    highlights: [
+      'Live production business site at jheregnskab.dk built for my dad’s bookkeeping firm',
+      'Rate-limited contact form API with Nodemailer SMTP, Resend fallback, and honeypot check',
+      'Dedicated Danish GDPR, data-processing agreement, terms, and disclaimer routes',
+    ],
+    tech_stack: [
+      'Next.js 16',
+      'React 19',
+      'TypeScript',
+      'Tailwind CSS',
+      'Nodemailer',
+      'Docker',
+    ],
+    github_url: 'https://github.com/Math289s/JheRegnskab',
+    live_url: 'https://jheregnskab.dk',
+  },
 ];
 
 /**
@@ -224,6 +256,7 @@ function sanitizeProjects(rawList: unknown): Project[] {
         highlights: highlights.length > 0 ? highlights : undefined,
         tech_stack: normalizeStringList(item.tech_stack),
         github_url: sanitizeExternalUrl(item.github_url),
+        live_url: sanitizeExternalUrl(item.live_url),
       };
     });
 }
@@ -243,6 +276,7 @@ function mergeProjects(cmsProjects: Project[], seeds: Project[]): Project[] {
       overview: cms.overview ?? seed.overview,
       architecture: cms.architecture ?? seed.architecture,
       highlights: cms.highlights ?? seed.highlights,
+      live_url: cms.live_url ?? seed.live_url,
     };
   });
 

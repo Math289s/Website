@@ -44,6 +44,7 @@ export async function GET() {
       p.description,
       ...(p.slug ? [`- Case Study: ${SITE_URL}/projects/${p.slug}`] : []),
       `- Stack: ${p.tech_stack.join(', ')}`,
+      ...(p.live_url ? [`- Live: ${p.live_url}`] : []),
       ...(p.github_url ? [`- Source: ${p.github_url}`] : []),
       ...(p.highlights ? p.highlights.map((h) => `- ${h}`) : []),
       '',

@@ -110,19 +110,15 @@ export default function ContactPage() {
             className="inline-flex items-center gap-1.5 font-mono text-xs text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white mb-6 transition-colors"
           >
             <span aria-hidden="true">&lt;-</span>
-            <span>Back to workspace</span>
+            <span>Back</span>
           </Link>
 
-          <p className="font-mono text-xs uppercase tracking-widest text-[#0b4c75] dark:text-sky-400 mb-3">
-            Direct Contact
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-semibold text-[#181c24] dark:text-white tracking-tight mb-4">
-            Start a conversation
+          <h1 className="text-3xl sm:text-4xl font-semibold text-[#181c24] dark:text-white tracking-tight mb-3">
+            Contact
           </h1>
-          <p className="text-base text-[#3b414c] dark:text-slate-400 max-w-2xl leading-relaxed">
-            Whether you are reaching out about student engineering roles, internships, full-stack
-            projects, cryptography, or self-hosted homelab setups, send a note below or reach me
-            directly via email.
+          <p className="text-base text-[#3b414c] dark:text-slate-400 max-w-xl leading-relaxed">
+            Reach out about student software roles (studiejob), project collaborations, or
+            self-hosting.
           </p>
         </div>
 

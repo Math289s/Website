@@ -112,56 +112,32 @@ function RevealOnScroll({
 
 const skillsData = [
   {
-    index: '01',
-    accent: 'text-[#0b4c75] dark:text-sky-400',
-    category: 'Backend & Search Systems',
+    category: 'Backend & Search',
     description:
-      'C# microservices, full-text indexing with Elasticsearch & Kibana, and TypeScript/Next.js APIs.',
-    skills: ['C# / .NET', 'Elasticsearch', 'Kibana', 'TypeScript', 'Next.js 16', 'Python'],
+      'Coursework and personal projects around APIs, search indexing, and structured data.',
+    items: 'C# / .NET · Elasticsearch · Kibana · Python · TypeScript',
   },
   {
-    index: '02',
-    accent: 'text-indigo-800 dark:text-indigo-400',
-    category: 'Containers & Homelab',
+    category: 'Containers & Linux',
     description:
-      'Kubernetes cluster workloads, Docker Compose stacks, and bare-metal ZimaOS deployments.',
-    skills: ['Kubernetes', 'Docker & Compose', 'ZimaOS / Linux', 'Portainer CI/CD', 'Cloudflare Zero Trust', 'Directus CMS'],
+      'Running small services in Docker and Kubernetes on bare-metal Linux.',
+    items: 'Docker · Kubernetes · ZimaOS · Portainer · Cloudflare Tunnel',
   },
   {
-    index: '03',
-    accent: 'text-amber-800 dark:text-amber-400',
-    category: 'Systems & Security',
+    category: 'Web & Security',
     description:
-      'Cryptographic hashing, network isolation, reverse proxies, and low-wattage hardware tuning.',
-    skills: ['Cryptography', 'Hashing Algorithms', 'Reverse Proxies', 'Power Tuning (~12W)', 'DNS Security', 'React 19'],
-  },
-];
-
-const engineeringPrinciples = [
-  {
-    index: '01',
-    title: 'SDU Software Engineering · 3rd Sem',
-    body: 'Living and studying in Odense while building distributed C# microservices (Elasticsearch, Kibana, Kubernetes) alongside full-stack TypeScript web apps.',
-  },
-  {
-    index: '02',
-    title: 'Security by Boundary',
-    body: 'Keep internal services off the public internet. Directus stays on the private LAN, containers run non-root, and ingress goes strictly through Cloudflare Zero Trust.',
-  },
-  {
-    index: '03',
-    title: 'Efficiency Over Over-Provisioning',
-    body: 'A single 14-core i5-14500T micro node idling at ~12W runs this portfolio, CMS, analytics, and media services without cloud lock-in or noisy fans.',
+      'Building straightforward interfaces and keeping exposed network surfaces small.',
+    items: 'Next.js · React · Tailwind CSS · Web Crypto · CSP / TLS',
   },
 ];
 
 const telemetryRows = [
   { label: 'Host', value: 'Dell OptiPlex 7020 Micro' },
-  { label: 'Processor', value: 'Intel Core i5-14500T (14C / 20T)' },
-  { label: 'Operating System', value: 'ZimaOS · Linux x86_64' },
-  { label: 'Idle Draw', value: '~12W continuous' },
-  { label: 'Ingress', value: 'Cloudflare Zero Trust Tunnel' },
-  { label: 'Deploy Flow', value: 'Git Push -> Portainer Webhook' },
+  { label: 'CPU', value: 'Intel Core i5-14500T (14C / 20T)' },
+  { label: 'OS', value: 'ZimaOS · Linux x86_64' },
+  { label: 'Idle', value: '~12W continuous' },
+  { label: 'Tunnel', value: 'Cloudflare Zero Trust' },
+  { label: 'Deploy', value: 'Git Push -> Portainer' },
 ];
 
 function getProjectNotes(project: Project): string[] {
@@ -213,7 +189,6 @@ const STATUS_BAR_QUIPS = [
 
 export default function Workspace({
   projectsData,
-  isLiveDirectus = true,
   currentYear,
 }: PortfolioProps) {
   const [showSpecsModal, setShowSpecsModal] = useState(false);
@@ -558,8 +533,8 @@ export default function Workspace({
 
           <nav aria-label="Primary" className="hidden md:flex items-center gap-6 text-sm text-[#3b414c] dark:text-slate-400">
             <a href="#about" className="hover:text-[#181c24] dark:hover:text-white transition-colors">About</a>
-            <a href="#workbench" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Simulator</a>
-            <a href="#skills" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Focus</a>
+            <a href="#workbench" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Homelab</a>
+            <a href="#skills" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Stack</a>
             <a href="#projects" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Projects</a>
             <Link href="/contact" className="hover:text-[#181c24] dark:hover:text-white transition-colors">Contact</Link>
           </nav>
@@ -597,16 +572,6 @@ export default function Workspace({
               <span className="text-[#0b4c75] dark:text-sky-400">&gt;_</span>
               <span>CLI</span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => setShowSpecsModal(true)}
-              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#a69e8e] dark:border-slate-700/80 bg-[#d8d3c7] dark:bg-slate-900/90 hover:border-[#0b4c75] dark:hover:border-sky-400/60 text-xs font-mono text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-              title="Inspect Dell OptiPlex ZimaOS Homelab"
-            >
-              <span>ZimaOS</span>
-              <span className="text-[#3b414c] dark:text-slate-400 tabular-nums">~12W</span>
-            </button>
           </div>
         </div>
 
@@ -616,8 +581,8 @@ export default function Workspace({
           className="md:hidden border-t border-[#a69e8e]/70 dark:border-slate-800/70 px-4 py-2 flex items-center gap-5 overflow-x-auto text-xs font-medium text-[#3b414c] dark:text-slate-400"
         >
           <a href="#about" className="hover:text-[#181c24] dark:hover:text-white shrink-0">About</a>
-          <a href="#workbench" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Simulator</a>
-          <a href="#skills" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Focus</a>
+          <a href="#workbench" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Homelab</a>
+          <a href="#skills" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Stack</a>
           <a href="#projects" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Projects</a>
           <Link href="/contact" className="hover:text-[#181c24] dark:hover:text-white shrink-0">Contact</Link>
         </nav>
@@ -629,70 +594,51 @@ export default function Workspace({
           id="about"
           className="relative border-b border-[#a69e8e] dark:border-slate-800/80"
         >
-          <div className="absolute inset-0 hero-dot-matrix opacity-35 pointer-events-none" aria-hidden="true" />
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-16 sm:pt-20 sm:pb-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
               <div className="lg:col-span-7">
-                <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#0b4c75] dark:text-sky-400 mb-4">
-                  <span>Mathias Hessellund</span>
-                  <span className="text-[#707580] dark:text-slate-600">·</span>
-                  <span className="text-indigo-800 dark:text-indigo-400">SDU 3rd Sem · Odense</span>
-                </div>
+                <p className="font-mono text-xs text-[#3b414c] dark:text-slate-400 mb-3">
+                  Mathias Hessellund · Odense, Denmark
+                </p>
 
-                <h1 className="text-3xl sm:text-5xl font-semibold text-[#181c24] dark:text-white tracking-tight leading-[1.1] mb-6">
-                  Software engineering student building{' '}
-                  <span className="text-[#0b4c75] dark:text-sky-400">backend services</span> &amp;{' '}
-                  <span className="text-indigo-800 dark:text-indigo-300">self-hosted</span> systems.
+                <h1 className="text-3xl sm:text-5xl font-semibold text-[#181c24] dark:text-white tracking-tight leading-[1.12] mb-5">
+                  Software engineering student at SDU.
                 </h1>
 
-                <p className="text-base sm:text-lg text-[#3d434e] dark:text-slate-300 leading-relaxed max-w-2xl mb-7">
-                  I&apos;m a 3rd-semester Software Engineering student living and studying in Odense
-                  (SDU), building projects ranging from a C# Search Microservice on Kubernetes with
-                  Elasticsearch &amp; Kibana to TypeScript/Next.js web apps and a bare-metal ~12W
-                  ZimaOS homelab. Open to student developer roles (studiejob).
+                <p className="text-base sm:text-lg text-[#3d434e] dark:text-slate-300 leading-relaxed max-w-xl mb-7">
+                  3rd semester at the University of Southern Denmark. Most of my time goes into
+                  C# and TypeScript coursework, Linux containers, and keeping a small OptiPlex
+                  home server running. Open to a student developer job (studiejob).
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <a
-                    href="#workbench"
+                    href="#projects"
                     className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   >
-                    Explore 3D Homelab
+                    Projects
                   </a>
 
-                  <a
-                    href="#projects"
+                  <Link
+                    href="/contact"
                     className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-[#d8d3c7] dark:bg-slate-900/90 hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-700/80 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   >
-                    View Projects
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHasOpenedPalette(true);
-                      setShowPalette(true);
-                    }}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#d8d3c7]/75 dark:bg-slate-900/50 hover:bg-[#c1baa9] dark:hover:bg-slate-900 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-300 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                  >
-                    <span className="font-mono text-[#0b4c75] dark:text-sky-400">⌘K</span>
-                    <span>Command Palette</span>
-                  </button>
+                    Get in touch
+                  </Link>
                 </div>
               </div>
 
-              {/* Host Telemetry Workbench Panel */}
+              {/* Host Summary Panel */}
               <aside
                 aria-label="Homelab host summary"
-                className="lg:col-span-5 rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 overflow-hidden shadow-sm dark:shadow-lg dark:shadow-black/25"
+                className="lg:col-span-5 rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 overflow-hidden"
               >
-                <div className="h-0.5 bg-gradient-to-r from-[#0b4c75] via-indigo-700 to-[#0b4c75] dark:from-sky-500 dark:via-indigo-500 dark:to-sky-400" aria-hidden="true" />
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#a69e8e] dark:border-slate-800 bg-[#c1baa9] dark:bg-[#0d1320]">
                   <span className="font-mono text-xs text-[#181c24] dark:text-slate-200">
-                    <span className="text-[#0b4c75] dark:text-sky-400">node://</span>dell-optiplex-7020
+                    dell-optiplex-7020
                   </span>
                   <span className="font-mono text-[11px] text-[#3b414c] dark:text-slate-400 tabular-nums">
-                    24/7 · ~12W
+                    ~12W idle
                   </span>
                 </div>
 
@@ -708,7 +654,7 @@ export default function Workspace({
                 </dl>
 
                 <div className="px-4 py-3 border-t border-[#a69e8e] dark:border-slate-800 bg-[#c1baa9] dark:bg-[#0d1320] flex items-center justify-between gap-2 text-xs font-mono">
-                  <span className="text-[#3b414c] dark:text-slate-400">Interactive:</span>
+                  <span className="text-[#3b414c] dark:text-slate-400">Open:</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -735,26 +681,10 @@ export default function Workspace({
                 </div>
               </aside>
             </div>
-
-            {/* Engineering Story & Principles Strip */}
-            <div className="mt-12 pt-10 border-t border-[#a69e8e] dark:border-slate-800/80 grid grid-cols-1 md:grid-cols-3 gap-6">
-              {engineeringPrinciples.map((item) => (
-                <div key={item.index} className="space-y-2">
-                  <div className="flex items-center gap-2 font-mono text-xs text-[#3b414c] dark:text-slate-400">
-                    <span className="text-[#0b4c75] dark:text-sky-400">{item.index}</span>
-                    <span>/</span>
-                    <h2 className="font-sans text-sm font-semibold text-[#181c24] dark:text-white">
-                      {item.title}
-                    </h2>
-                  </div>
-                  <p className="text-sm text-[#3b414c] dark:text-slate-400 leading-relaxed">{item.body}</p>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
-        {/* SIGNATURE INTERACTIVE WORKBENCH SECTION */}
+        {/* INTERACTIVE WORKBENCH SECTION */}
         <section
           ref={workbenchRef}
           id="workbench"
@@ -763,14 +693,11 @@ export default function Workspace({
           <RevealOnScroll>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
               <div>
-                <p className="font-mono text-xs uppercase tracking-widest text-indigo-800 dark:text-indigo-400 mb-2">
-                  Signature Playground
-                </p>
                 <h2 className="text-2xl sm:text-3xl font-semibold text-[#181c24] dark:text-white tracking-tight">
-                  Live Homelab &amp; Cryptography Workbench
+                  Homelab &amp; Tools
                 </h2>
                 <p className="text-sm text-[#3b414c] dark:text-slate-400 mt-1.5">
-                  Trace packets through my ZimaOS server, trigger a CI/CD rebuild, probe WAN ports, or test Web Crypto digests.
+                  Interactive views of how this server is wired up, plus a small Web Crypto tool.
                 </p>
               </div>
 
@@ -859,51 +786,29 @@ export default function Workspace({
         {/* TECHNICAL FOCUS SECTION */}
         <section
           id="skills"
-          className="section-defer max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 border-b border-[#a69e8e] dark:border-slate-800/80"
+          className="section-defer max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16 border-b border-[#a69e8e] dark:border-slate-800/80"
         >
           <RevealOnScroll>
-            <div className="mb-10">
-              <p className="font-mono text-xs uppercase tracking-widest text-[#0b4c75] dark:text-sky-400 mb-2">
-                Capabilities
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-[#181c24] dark:text-white tracking-tight">
-                Technical Focus
-              </h2>
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#181c24] dark:text-white tracking-tight mb-8">
+              What I work with
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {skillsData.map((item) => (
+                <div key={item.category} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-[#181c24] dark:text-white">
+                    {item.category}
+                  </h3>
+                  <p className="text-sm text-[#3b414c] dark:text-slate-400 leading-relaxed">
+                    {item.description}
+                  </p>
+                  <p className="text-xs font-mono text-[#0b4c75] dark:text-sky-400/90 pt-1">
+                    {item.items}
+                  </p>
+                </div>
+              ))}
             </div>
           </RevealOnScroll>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {skillsData.map((item, idx) => (
-              <RevealOnScroll key={item.category} delay={idx * 40}>
-                <div className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 transition-colors flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-base font-semibold text-[#181c24] dark:text-white">
-                        {item.category}
-                      </h3>
-                      <span className={`font-mono text-xs font-semibold ${item.accent}`}>
-                        {item.index}
-                      </span>
-                    </div>
-                    <p className="text-sm text-[#3b414c] dark:text-slate-400 leading-relaxed mb-6">
-                      {item.description}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 pt-4 border-t border-[#a69e8e]/80 dark:border-slate-800">
-                    {item.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="text-xs font-mono px-2.5 py-1 rounded-md bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 text-[#181c24] dark:text-slate-300"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </RevealOnScroll>
-            ))}
-          </div>
         </section>
 
         {/* FEATURED PROJECTS SECTION */}
@@ -914,20 +819,12 @@ export default function Workspace({
           <RevealOnScroll>
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
               <div>
-                <p className="font-mono text-xs uppercase tracking-widest text-indigo-800 dark:text-indigo-400 mb-2">
-                  Selected Work
-                </p>
                 <h2 className="text-2xl sm:text-3xl font-semibold text-[#181c24] dark:text-white tracking-tight">
-                  Featured Projects
+                  Projects
                 </h2>
-                <div className="flex flex-wrap items-center gap-3 mt-2">
-                  <p className="text-sm text-[#3b414c] dark:text-slate-400">
-                    Systems, web applications, and self-hosted infrastructure synced with Directus CMS.
-                  </p>
-                  <span className="text-[11px] font-mono text-[#3b414c] dark:text-slate-400 bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e] dark:border-slate-800 px-2 py-0.5 rounded">
-                    {isLiveDirectus ? 'source: directus-cms' : 'source: local-snapshot'}
-                  </span>
-                </div>
+                <p className="text-sm text-[#3b414c] dark:text-slate-400 mt-1.5">
+                  Coursework, web apps, and home server experiments.
+                </p>
               </div>
 
               <div
@@ -974,39 +871,33 @@ export default function Workspace({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {filteredProjects.map((project, idx) => {
                 const safeGithubUrl = isSafeHttpUrl(project.github_url) ? project.github_url : null;
+                const safeLiveUrl = isSafeHttpUrl(project.live_url) ? project.live_url : null;
                 const isExpanded = expandedProjectIds.includes(project.id);
                 const notes = getProjectNotes(project);
 
                 return (
                   <RevealOnScroll key={project.id} delay={idx * 35}>
-                    <article className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 sm:p-7 transition-colors flex flex-col justify-between">
+                    <article className="h-full rounded-xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 hover:border-[#0b4c75]/60 dark:hover:border-sky-400/40 p-6 transition-colors flex flex-col justify-between">
                       <div>
-                        <div className="flex items-start justify-between gap-3 mb-2">
-                          <div>
-                            {project.category && (
-                              <span className="font-mono text-[11px] uppercase tracking-wider text-[#0b4c75] dark:text-sky-400 block mb-1">
-                                {project.category}
-                              </span>
-                            )}
-                            <h3 className="text-lg sm:text-xl font-semibold text-[#181c24] dark:text-white">
-                              {project.title}
-                            </h3>
-                          </div>
-                          {project.slug && (
-                            <span className="shrink-0 text-xs font-mono text-[#3b414c] dark:text-slate-400 bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 px-2 py-0.5 rounded">
-                              #{project.slug}
+                        <div className="mb-2">
+                          {project.category && (
+                            <span className="font-mono text-[11px] uppercase tracking-wider text-[#0b4c75] dark:text-sky-400 block mb-1">
+                              {project.category}
                             </span>
                           )}
+                          <h3 className="text-lg font-semibold text-[#181c24] dark:text-white">
+                            {project.title}
+                          </h3>
                         </div>
 
-                        <p className="text-sm sm:text-base text-[#3d434e] dark:text-slate-300 leading-relaxed mb-5">
+                        <p className="text-sm text-[#3d434e] dark:text-slate-300 leading-relaxed mb-5">
                           {project.description}
                         </p>
 
                         {isExpanded && (
                           <div className="mb-5 p-3.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 space-y-1.5 animate-fadeIn">
                             <p className="font-mono text-[11px] uppercase text-[#0b4c75] dark:text-sky-400">
-                              Architecture Notes
+                              Notes
                             </p>
                             <ul className="space-y-1 text-xs text-[#181c24] dark:text-slate-300 leading-relaxed list-disc list-inside">
                               {notes.map((line) => (
@@ -1018,11 +909,11 @@ export default function Workspace({
                       </div>
 
                       <div>
-                        <div className="flex flex-wrap gap-1.5 mb-6">
+                        <div className="flex flex-wrap gap-1.5 mb-5">
                           {project.tech_stack.map((tech) => (
                             <span
                               key={tech}
-                              className="bg-[#cbc5b8] dark:bg-[#0d1320] border border-[#a69e8e] dark:border-slate-800 text-[#181c24] dark:text-slate-300 text-xs px-2.5 py-1 rounded-md font-mono"
+                              className="bg-[#cbc5b8]/80 dark:bg-[#0d1320]/80 text-[#3b414c] dark:text-slate-300 text-xs px-2 py-0.5 rounded font-mono"
                             >
                               {tech}
                             </span>
@@ -1036,9 +927,20 @@ export default function Workspace({
                                 href={`/projects/${project.slug}`}
                                 className="inline-flex items-center gap-1.5 text-sm font-medium text-[#0b4c75] dark:text-sky-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
                               >
-                                <span>Case Study</span>
+                                <span>Details</span>
                                 <span aria-hidden="true">-&gt;</span>
                               </Link>
+                            )}
+
+                            {safeLiveUrl && (
+                              <a
+                                href={safeLiveUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-mono text-[#0b4c75] dark:text-sky-400 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
+                              >
+                                <span>Live ↗</span>
+                              </a>
                             )}
 
                             {safeGithubUrl ? (
@@ -1057,7 +959,7 @@ export default function Workspace({
                                 </svg>
                                 <span>Source ↗</span>
                               </a>
-                            ) : !project.slug ? (
+                            ) : !project.slug && !safeLiveUrl ? (
                               <button
                                 type="button"
                                 onClick={() => setShowSpecsModal(true)}
@@ -1075,7 +977,7 @@ export default function Workspace({
                             onClick={() => toggleProjectNotes(project.id)}
                             className="text-xs font-mono text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white transition-colors cursor-pointer"
                           >
-                            {isExpanded ? 'Hide notes' : 'Technical notes +'}
+                            {isExpanded ? 'Hide notes' : 'Notes +'}
                           </button>
                         </div>
                       </div>
@@ -1088,64 +990,65 @@ export default function Workspace({
         </section>
 
         {/* BOTTOM CONTACT SECTION */}
-        <section id="contact" className="section-defer max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+        <section id="contact" className="section-defer max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
           <RevealOnScroll>
-            <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-              <div className="max-w-xl">
-                <p className="font-mono text-xs uppercase tracking-widest text-[#0b4c75] dark:text-sky-400 mb-2">
-                  Contact
-                </p>
-                <h2 className="text-2xl sm:text-3xl font-semibold text-[#181c24] dark:text-white tracking-tight mb-3">
+            <div className="rounded-2xl border border-[#a69e8e] dark:border-slate-800 bg-[#d8d3c7]/80 dark:bg-[#111827]/78 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="max-w-lg">
+                <h2 className="text-xl sm:text-2xl font-semibold text-[#181c24] dark:text-white tracking-tight mb-2">
                   Get in touch
                 </h2>
-                <p className="text-sm sm:text-base text-[#3b414c] dark:text-slate-400 leading-relaxed">
-                  Open to student software roles, engineering collaborations, and infrastructure
-                  discussions. Use the contact form or reach out directly below.
+                <p className="text-sm text-[#3b414c] dark:text-slate-400 leading-relaxed">
+                  Open to student developer roles (studiejob), project collaborations, or a chat
+                  about self-hosting.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                >
-                  Open Contact Form -&gt;
-                </Link>
-
-                <a
-                  href={`mailto:${EMAIL_ADDRESS}`}
-                  rel="me"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                >
-                  {EMAIL_ADDRESS}
-                </a>
-
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  aria-live="polite"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                >
-                  {copyStatus === 'copied' ? (
-                    <span className="text-emerald-800 dark:text-emerald-400">Copied</span>
-                  ) : copyStatus === 'error' ? (
-                    <span className="text-amber-800 dark:text-amber-300">Use mailto link</span>
-                  ) : (
-                    <span>Copy Email</span>
-                  )}
-                </button>
-
-                {PROFILE_LINKS.map((link) => (
-                  <a
-                    key={link.url}
-                    href={link.url}
-                    target="_blank"
-                    rel="me noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+              <div className="flex flex-col items-start lg:items-end gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Link
+                    href="/contact"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                   >
-                    {link.label}
+                    Send a message
+                  </Link>
+
+                  <a
+                    href={`mailto:${EMAIL_ADDRESS}`}
+                    rel="me"
+                    className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  >
+                    {EMAIL_ADDRESS}
                   </a>
-                ))}
+
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    aria-live="polite"
+                    className="inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-xs font-mono text-[#181c24] dark:text-slate-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  >
+                    {copyStatus === 'copied' ? (
+                      <span className="text-emerald-800 dark:text-emerald-400">Copied</span>
+                    ) : copyStatus === 'error' ? (
+                      <span className="text-amber-800 dark:text-amber-300">Use mailto</span>
+                    ) : (
+                      <span>Copy</span>
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[#3b414c] dark:text-slate-400">
+                  {PROFILE_LINKS.map((link) => (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="me noopener noreferrer"
+                      className="hover:text-[#0b4c75] dark:hover:text-sky-400 hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
           </RevealOnScroll>
@@ -1155,7 +1058,7 @@ export default function Workspace({
       {/* FOOTER */}
       <footer className="relative z-10 border-t border-[#a69e8e] dark:border-slate-800/80 py-8 px-4 sm:px-6 text-xs text-[#3b414c] dark:text-slate-400">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>© {currentYear} Mathias Hessellund. Built with Next.js 16, Tailwind CSS &amp; Directus.</p>
+          <p>© {currentYear} Mathias Hessellund · Odense</p>
           <div className="flex items-center gap-4 font-mono">
             <span>Dell OptiPlex Micro · ZimaOS</span>
             <Link href="/llms.txt" className="text-[#0b4c75] dark:text-sky-400 hover:underline">

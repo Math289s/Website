@@ -77,6 +77,7 @@ export default async function ProjectCaseStudyPage({ params }: Props) {
   const prevProject = index > 0 ? projects[index - 1] : null;
   const nextProject = index < projects.length - 1 ? projects[index + 1] : null;
   const safeGithubUrl = sanitizeExternalUrl(project.github_url);
+  const safeLiveUrl = sanitizeExternalUrl(project.live_url);
   const currentYear = new Date().getFullYear();
   const projectUrl = `${SITE_URL}/projects/${slug}`;
 
@@ -91,6 +92,7 @@ export default async function ProjectCaseStudyPage({ params }: Props) {
         url: projectUrl,
         keywords: project.tech_stack.join(', '),
         ...(safeGithubUrl ? { codeRepository: safeGithubUrl } : {}),
+        ...(safeLiveUrl ? { mainEntityOfPage: safeLiveUrl } : {}),
         isPartOf: { '@id': WEBSITE_ID },
         author: PERSON_AUTHOR,
         creator: PERSON_AUTHOR,
@@ -170,21 +172,14 @@ export default async function ProjectCaseStudyPage({ params }: Props) {
           className="inline-flex items-center gap-1.5 font-mono text-xs text-[#3b414c] dark:text-slate-400 hover:text-[#181c24] dark:hover:text-white mb-6 transition-colors"
         >
           <span aria-hidden="true">&lt;-</span>
-          <span>Back to all projects</span>
+          <span>All projects</span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2.5 mb-3">
-          {project.category && (
-            <span className="font-mono text-xs uppercase tracking-widest text-[#0b4c75] dark:text-sky-400">
-              {project.category}
-            </span>
-          )}
-          {project.slug && (
-            <span className="font-mono text-xs text-[#3b414c] dark:text-slate-400 bg-[#d8d3c7] dark:bg-[#111827] border border-[#a69e8e] dark:border-slate-800 px-2 py-0.5 rounded">
-              #{project.slug}
-            </span>
-          )}
-        </div>
+        {project.category && (
+          <p className="font-mono text-xs uppercase tracking-wider text-[#0b4c75] dark:text-sky-400 mb-2">
+            {project.category}
+          </p>
+        )}
 
         <h1 className="text-3xl sm:text-5xl font-semibold text-[#181c24] dark:text-white tracking-tight mb-6">
           {project.title}
@@ -258,12 +253,26 @@ export default async function ProjectCaseStudyPage({ params }: Props) {
               <h2 className="text-sm font-semibold text-[#181c24] dark:text-white">
                 Explore &amp; Connect
               </h2>
+              {safeLiveUrl && (
+                <a
+                  href={safeLiveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-xs font-semibold transition-colors"
+                >
+                  Visit Live Site ↗
+                </a>
+              )}
               {safeGithubUrl && (
                 <a
                   href={safeGithubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-xs font-semibold transition-colors"
+                  className={
+                    safeLiveUrl
+                      ? 'w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#c1baa9] dark:bg-[#0d1320] hover:bg-[#b8b1a3] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-700 text-xs font-medium text-[#181c24] dark:text-slate-200 transition-colors'
+                      : 'w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#181c24] hover:bg-[#2c3340] text-[#d8d3c7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-xs font-semibold transition-colors'
+                  }
                 >
                   View Source on GitHub ↗
                 </a>
