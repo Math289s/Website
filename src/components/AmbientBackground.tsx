@@ -67,23 +67,67 @@ function getViewportConfig(width: number, height: number): ViewportConfig {
   return { targetCount, maxDist, radiusScale };
 }
 
-function createParticle(idx: number, x: number, y: number, radiusScale: number): Particle {
-  const baseRadius = 2.1 + (idx % 3) * 0.65;
+function pickOrganicPosition(
+  width: number,
+  height: number,
+  existing: Particle[],
+  candidates = 3
+): { x: number; y: number } {
+  const padX = Math.min(20, width * 0.03);
+  const padY = Math.min(20, height * 0.03);
+  const spanX = Math.max(1, width - padX * 2);
+  const spanY = Math.max(1, height - padY * 2);
+
+  if (existing.length === 0) {
+    return {
+      x: padX + Math.random() * spanX,
+      y: padY + Math.random() * spanY,
+    };
+  }
+
+  let bestX = padX + Math.random() * spanX;
+  let bestY = padY + Math.random() * spanY;
+  let bestDistSq = -1;
+
+  for (let c = 0; c < candidates; c++) {
+    const cx = padX + Math.random() * spanX;
+    const cy = padY + Math.random() * spanY;
+    let nearestSq = Infinity;
+    for (let i = 0; i < existing.length; i++) {
+      const dx = cx - existing[i].x;
+      const dy = cy - existing[i].y;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < nearestSq) nearestSq = dSq;
+    }
+    if (nearestSq > bestDistSq) {
+      bestDistSq = nearestSq;
+      bestX = cx;
+      bestY = cy;
+    }
+  }
+
+  return { x: bestX, y: bestY };
+}
+
+function createParticle(x: number, y: number, radiusScale: number): Particle {
+  const baseRadius = 1.9 + Math.random() * 1.5;
+  const speedX = 0.06 + Math.random() * 0.2;
+  const speedY = 0.05 + Math.random() * 0.17;
   return {
     x,
     y,
-    vx: (((idx % 5) - 2) || 1) * 0.15,
-    vy: ((((idx + 2) % 5) - 2) || -1) * 0.12,
+    vx: Math.random() < 0.5 ? -speedX : speedX,
+    vy: Math.random() < 0.5 ? -speedY : speedY,
     baseRadius,
     radius: baseRadius * radiusScale,
-    highlight: idx % 5 === 0,
+    highlight: Math.random() < 0.2,
   };
 }
 
 /**
- * Balanced constellation mesh: calm free-drifting dots with stratified seeding
- * (even viewport coverage), richer light/dark colors, higher node count, exact
- * canvas-local pointer tethers, and batched 2D draw calls for 60-120fps speed.
+ * Balanced constellation mesh: calm free-drifting dots with organic random
+ * placement, viewport-scaled density, desktop-only pointer tethers, and
+ * batched 2D draw calls for 60-120fps speed.
  */
 export default function AmbientBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -123,8 +167,7 @@ export default function AmbientBackground() {
     let rectTop = 0;
 
     let viewportConfig = getViewportConfig(width, height);
-    let particles: Particle[] = [];
-    let nextParticleIdx = 0;
+    const particles: Particle[] = [];
     const pulses: PulseWave[] = [];
 
     const finePointerMq = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -164,39 +207,15 @@ export default function AmbientBackground() {
         }
 
         if (particles.length > targetCount) {
-          const kept: Particle[] = [];
-          const step = particles.length / targetCount;
-          for (let i = 0; i < targetCount; i++) {
-            kept.push(particles[Math.min(particles.length - 1, Math.floor(i * step))]);
-          }
-          particles = kept;
-        } else {
-          while (particles.length < targetCount) {
-            const idx = nextParticleIdx++;
-            const px = ((idx * 0.6180339887) % 1) * width;
-            const py = (((idx + 7) * 0.3819660113) % 1) * height;
-            particles.push(createParticle(idx, px, py, radiusScale));
-          }
-        }
-        return;
-      }
-
-      const aspect = Math.max(width, 1) / Math.max(height, 1);
-      const cols = Math.max(3, Math.round(Math.sqrt(targetCount * aspect)));
-      const rows = Math.max(3, Math.ceil(targetCount / cols));
-      const cellW = width / cols;
-      const cellH = height / rows;
-
-      const list: Particle[] = [];
-      for (let r = 0; r < rows && list.length < targetCount; r++) {
-        for (let c = 0; c < cols && list.length < targetCount; c++) {
-          const idx = nextParticleIdx++;
-          const jx = ((idx * 0.6180339887) % 1) * 0.72 + 0.14;
-          const jy = (((idx + 7) * 0.3819660113) % 1) * 0.72 + 0.14;
-          list.push(createParticle(idx, (c + jx) * cellW, (r + jy) * cellH, radiusScale));
+          particles.length = targetCount;
+          return;
         }
       }
-      particles = list;
+
+      while (particles.length < targetCount) {
+        const pos = pickOrganicPosition(width, height, particles);
+        particles.push(createParticle(pos.x, pos.y, radiusScale));
+      }
     };
 
     const resize = () => {
