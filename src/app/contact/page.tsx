@@ -2,24 +2,34 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import ContactForm from '@/components/ContactForm';
 import ThemeToggle from '@/components/ThemeToggle';
+import {
+  EMAIL_ADDRESS,
+  OG_IMAGE_URL,
+  PERSON_AUTHOR,
+  PROFILE_LINKS,
+  serializeJsonLd,
+  SITE_URL,
+  WEBSITE_ID,
+  X_HANDLE,
+} from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Contact',
   description:
     'Get in touch with Mathias Hessellund, Software Engineering student at SDU, regarding internships, projects, or self-hosted infrastructure.',
   alternates: {
-    canonical: 'https://hessellund.dk/contact',
+    canonical: `${SITE_URL}/contact`,
   },
   openGraph: {
     title: 'Contact | Mathias Hessellund',
     description:
       'Get in touch with Mathias Hessellund, Software Engineering student at SDU, regarding internships, projects, or self-hosted infrastructure.',
-    url: 'https://hessellund.dk/contact',
+    url: `${SITE_URL}/contact`,
     siteName: 'Mathias Hessellund',
     type: 'website',
     images: [
       {
-        url: 'https://hessellund.dk/og-image.jpg',
+        url: OG_IMAGE_URL,
         width: 1200,
         height: 630,
         alt: 'Mathias Hessellund — Software Engineering Portfolio',
@@ -28,18 +38,36 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
+    creator: X_HANDLE,
     title: 'Contact | Mathias Hessellund',
     description:
       'Get in touch with Mathias Hessellund, Software Engineering student at SDU, regarding internships, projects, or self-hosted infrastructure.',
-    images: ['https://hessellund.dk/og-image.jpg'],
+    images: [OG_IMAGE_URL],
   },
 };
 
 export default function ContactPage() {
   const currentYear = new Date().getFullYear();
 
+  const contactJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ContactPage',
+    '@id': `${SITE_URL}/contact#contactpage`,
+    url: `${SITE_URL}/contact`,
+    name: 'Contact Mathias Hessellund',
+    inLanguage: 'en',
+    isPartOf: { '@id': WEBSITE_ID },
+    mainEntity: PERSON_AUTHOR,
+  };
+
   return (
     <div className="min-h-screen bg-[#cbc5b8] dark:bg-[#0b0f19] surface-atmosphere text-[#181c24] dark:text-slate-200 font-sans flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(contactJsonLd),
+        }}
+      />
       <a
         href="#contact-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#d8d3c7] dark:focus:bg-slate-900 focus:text-[#181c24] dark:focus:text-white focus:border focus:border-sky-600 focus:text-sm focus:font-medium"
@@ -112,41 +140,30 @@ export default function ContactPage() {
                   <dt className="font-mono text-[#3b414c] dark:text-slate-400 uppercase mb-0.5">Email</dt>
                   <dd>
                     <a
-                      href="mailto:hello@hessellund.dk"
+                      href={`mailto:${EMAIL_ADDRESS}`}
+                      rel="me"
                       className="text-sm font-medium text-[#0b4c75] dark:text-sky-400 hover:underline"
                     >
-                      hello@hessellund.dk
+                      {EMAIL_ADDRESS}
                     </a>
                   </dd>
                 </div>
 
-                <div>
-                  <dt className="font-mono text-[#3b414c] dark:text-slate-400 uppercase mb-0.5">GitHub</dt>
-                  <dd>
-                    <a
-                      href="https://github.com/Math289s"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-medium text-[#181c24] dark:text-slate-200 hover:underline"
-                    >
-                      github.com/Math289s
-                    </a>
-                  </dd>
-                </div>
-
-                <div>
-                  <dt className="font-mono text-[#3b414c] dark:text-slate-400 uppercase mb-0.5">LinkedIn</dt>
-                  <dd>
-                    <a
-                      href="https://www.linkedin.com/in/mathias-hessellund-bb464a189/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-medium text-[#181c24] dark:text-slate-200 hover:underline"
-                    >
-                      Mathias Hessellund
-                    </a>
-                  </dd>
-                </div>
+                {PROFILE_LINKS.map((link) => (
+                  <div key={link.url}>
+                    <dt className="font-mono text-[#3b414c] dark:text-slate-400 uppercase mb-0.5">{link.label}</dt>
+                    <dd>
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="me noopener noreferrer"
+                        className="text-sm font-medium text-[#181c24] dark:text-slate-200 hover:underline"
+                      >
+                        {link.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+                      </a>
+                    </dd>
+                  </div>
+                ))}
               </dl>
             </div>
 

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { Project } from '@/lib/projects';
+import { EMAIL_ADDRESS, PROFILE_LINKS } from '@/lib/seo';
 import type { SimScenario } from './HomelabSimulator';
 import type { CanvasMode } from './HomelabCanvas3D';
 import type { CommandItem } from './CommandPalette';
@@ -1112,10 +1113,11 @@ export default function Workspace({
                 </Link>
 
                 <a
-                  href="mailto:hello@hessellund.dk"
+                  href={`mailto:${EMAIL_ADDRESS}`}
+                  rel="me"
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                 >
-                  hello@hessellund.dk
+                  {EMAIL_ADDRESS}
                 </a>
 
                 <button
@@ -1133,23 +1135,17 @@ export default function Workspace({
                   )}
                 </button>
 
-                <a
-                  href="https://github.com/Math289s"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                >
-                  GitHub
-                </a>
-
-                <a
-                  href="https://www.linkedin.com/in/mathias-hessellund-bb464a189/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-                >
-                  LinkedIn
-                </a>
+                {PROFILE_LINKS.map((link) => (
+                  <a
+                    key={link.url}
+                    href={link.url}
+                    target="_blank"
+                    rel="me noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#cbc5b8] dark:bg-[#0d1320] hover:bg-[#c1baa9] dark:hover:bg-slate-800 border border-[#a69e8e] dark:border-slate-800 text-sm font-medium text-[#181c24] dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                  >
+                    {link.label}
+                  </a>
+                ))}
               </div>
             </div>
           </RevealOnScroll>

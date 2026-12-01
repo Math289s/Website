@@ -1,5 +1,6 @@
 import Workspace from '@/components/Workspace';
 import { getProjects } from '@/lib/projects';
+import { PERSON_AUTHOR, PROFILE_PAGE_ID, serializeJsonLd, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -13,6 +14,7 @@ export default async function Home() {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'Featured Software & Infrastructure Projects by Mathias Hessellund',
+    mainEntityOfPage: { '@id': PROFILE_PAGE_ID },
     itemListElement: projects.map((project, index) => ({
       '@type': 'ListItem',
       position: index + 1,
@@ -20,13 +22,10 @@ export default async function Home() {
         '@type': project.github_url ? 'SoftwareSourceCode' : 'CreativeWork',
         name: project.title,
         description: project.description,
+        ...(project.slug ? { url: `${SITE_URL}/projects/${project.slug}` } : {}),
         keywords: project.tech_stack.join(', '),
         ...(project.github_url ? { codeRepository: project.github_url } : {}),
-        author: {
-          '@type': 'Person',
-          name: 'Mathias Hessellund',
-          url: 'https://hessellund.dk',
-        },
+        author: PERSON_AUTHOR,
       },
     })),
   };
@@ -36,7 +35,7 @@ export default async function Home() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(projectsJsonLd).replace(/</g, '\\u003c'),
+          __html: serializeJsonLd(projectsJsonLd),
         }}
       />
       <Workspace

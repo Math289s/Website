@@ -2,6 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getProjectBySlug, getProjects, sanitizeExternalUrl } from '@/lib/projects';
+import {
+  OG_IMAGE_URL,
+  PERSON_AUTHOR,
+  serializeJsonLd,
+  SITE_URL,
+  WEBSITE_ID,
+  X_HANDLE,
+} from '@/lib/seo';
 import ThemeToggle from '@/components/ThemeToggle';
 
 export const revalidate = 60;
@@ -29,17 +37,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: project.title,
     description: project.description,
     alternates: {
-      canonical: `https://hessellund.dk/projects/${slug}`,
+      canonical: `${SITE_URL}/projects/${slug}`,
     },
     openGraph: {
       title: `${project.title} | Mathias Hessellund`,
       description: project.description,
-      url: `https://hessellund.dk/projects/${slug}`,
+      url: `${SITE_URL}/projects/${slug}`,
       siteName: 'Mathias Hessellund',
       type: 'article',
       images: [
         {
-          url: 'https://hessellund.dk/og-image.jpg',
+          url: OG_IMAGE_URL,
           width: 1200,
           height: 630,
           alt: `${project.title} — Mathias Hessellund`,
@@ -48,9 +56,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: {
       card: 'summary_large_image',
+      creator: X_HANDLE,
       title: `${project.title} | Mathias Hessellund`,
       description: project.description,
-      images: ['https://hessellund.dk/og-image.jpg'],
+      images: [OG_IMAGE_URL],
     },
   };
 }
@@ -69,20 +78,47 @@ export default async function ProjectCaseStudyPage({ params }: Props) {
   const nextProject = index < projects.length - 1 ? projects[index + 1] : null;
   const safeGithubUrl = sanitizeExternalUrl(project.github_url);
   const currentYear = new Date().getFullYear();
+  const projectUrl = `${SITE_URL}/projects/${slug}`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': safeGithubUrl ? 'SoftwareSourceCode' : 'CreativeWork',
-    name: project.title,
-    description: project.description,
-    url: `https://hessellund.dk/projects/${slug}`,
-    keywords: project.tech_stack.join(', '),
-    ...(safeGithubUrl ? { codeRepository: safeGithubUrl } : {}),
-    author: {
-      '@type': 'Person',
-      name: 'Mathias Hessellund',
-      url: 'https://hessellund.dk',
-    },
+    '@graph': [
+      {
+        '@type': safeGithubUrl ? 'SoftwareSourceCode' : 'CreativeWork',
+        '@id': `${projectUrl}#project`,
+        name: project.title,
+        description: project.description,
+        url: projectUrl,
+        keywords: project.tech_stack.join(', '),
+        ...(safeGithubUrl ? { codeRepository: safeGithubUrl } : {}),
+        isPartOf: { '@id': WEBSITE_ID },
+        author: PERSON_AUTHOR,
+        creator: PERSON_AUTHOR,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: SITE_URL,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Projects',
+            item: `${SITE_URL}/#projects`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: project.title,
+            item: projectUrl,
+          },
+        ],
+      },
+    ],
   };
 
   return (
@@ -97,7 +133,7 @@ export default async function ProjectCaseStudyPage({ params }: Props) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+          __html: serializeJsonLd(jsonLd),
         }}
       />
 

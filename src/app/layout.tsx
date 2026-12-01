@@ -1,6 +1,18 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import Script from 'next/script';
+import {
+  EMAIL_ADDRESS,
+  OG_IMAGE_URL,
+  PERSON_ENTITY,
+  PERSON_ID,
+  PROFILE_PAGE_ID,
+  SAME_AS_URLS,
+  serializeJsonLd,
+  SITE_URL,
+  WEBSITE_ID,
+  X_HANDLE,
+} from '@/lib/seo';
 import './globals.css';
 
 const geistSans = Geist({
@@ -24,7 +36,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://hessellund.dk'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Mathias Hessellund | Software Engineering Student & Builder',
     template: '%s | Mathias Hessellund',
@@ -35,6 +47,9 @@ export const metadata: Metadata = {
     'Mathias Hessellund',
     'Hessellund',
     'hessellund.dk',
+    'Math289s',
+    'mahes25',
+    'mhessellund26',
     'Software Engineering Student Odense',
     'SDU Odense',
     'University of Southern Denmark',
@@ -49,14 +64,14 @@ export const metadata: Metadata = {
     'Homelab',
     'Cryptography',
   ],
-  authors: [{ name: 'Mathias Hessellund', url: 'https://hessellund.dk' }],
+  authors: [{ name: 'Mathias Hessellund', url: SITE_URL }],
   creator: 'Mathias Hessellund',
   publisher: 'Mathias Hessellund',
   category: 'technology',
   alternates: {
-    canonical: 'https://hessellund.dk',
+    canonical: SITE_URL,
     types: {
-      'text/markdown': 'https://hessellund.dk/llms.txt',
+      'text/markdown': `${SITE_URL}/llms.txt`,
     },
   },
   robots: {
@@ -74,13 +89,16 @@ export const metadata: Metadata = {
     title: 'Mathias Hessellund | Software Engineering Student & Builder',
     description:
       'Software Engineering student at SDU building web systems with TypeScript, Next.js, Docker, and self-hosted infrastructure.',
-    url: 'https://hessellund.dk',
+    url: SITE_URL,
     siteName: 'Mathias Hessellund',
     locale: 'en_US',
     type: 'profile',
+    firstName: 'Mathias',
+    lastName: 'Hessellund',
+    username: 'Math289s',
     images: [
       {
-        url: 'https://hessellund.dk/og-image.jpg',
+        url: OG_IMAGE_URL,
         width: 1200,
         height: 630,
         alt: 'Mathias Hessellund — Software Engineering Portfolio',
@@ -89,10 +107,11 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
+    creator: X_HANDLE,
     title: 'Mathias Hessellund | Software Engineering Student & Builder',
     description:
       'Software Engineering student at SDU building web systems with TypeScript, Next.js, Docker, and self-hosted infrastructure.',
-    images: ['https://hessellund.dk/og-image.jpg'],
+    images: [OG_IMAGE_URL],
   },
 };
 
@@ -118,61 +137,27 @@ export default function RootLayout({
     '@graph': [
       {
         '@type': 'WebSite',
-        '@id': 'https://hessellund.dk/#website',
-        url: 'https://hessellund.dk',
+        '@id': WEBSITE_ID,
+        url: SITE_URL,
         name: 'Mathias Hessellund',
         description:
           'Personal portfolio and homelab architecture notes of Mathias Hessellund, Software Engineering student at SDU.',
         inLanguage: 'en',
+        author: { '@id': PERSON_ID },
+        publisher: { '@id': PERSON_ID },
+        copyrightHolder: { '@id': PERSON_ID },
       },
       {
         '@type': 'ProfilePage',
-        '@id': 'https://hessellund.dk/#profilepage',
-        url: 'https://hessellund.dk',
+        '@id': PROFILE_PAGE_ID,
+        url: SITE_URL,
         name: 'Mathias Hessellund | Software Engineering Student',
-        isPartOf: { '@id': 'https://hessellund.dk/#website' },
-        mainEntity: { '@id': 'https://hessellund.dk/#person' },
+        inLanguage: 'en',
+        isPartOf: { '@id': WEBSITE_ID },
+        about: { '@id': PERSON_ID },
+        mainEntity: { '@id': PERSON_ID },
       },
-      {
-        '@type': 'Person',
-        '@id': 'https://hessellund.dk/#person',
-        name: 'Mathias Hessellund',
-        alternateName: 'Hessellund',
-        url: 'https://hessellund.dk',
-        email: 'mailto:hello@hessellund.dk',
-        jobTitle: 'Software Engineering Student',
-        sameAs: [
-          'https://github.com/Math289s',
-          'https://www.linkedin.com/in/mathias-hessellund-bb464a189/',
-        ],
-        affiliation: {
-          '@type': 'CollegeOrUniversity',
-          name: 'University of Southern Denmark',
-          alternateName: 'SDU',
-        },
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: 'Odense',
-          addressCountry: 'DK',
-        },
-        knowsAbout: [
-          'C#',
-          'Elasticsearch',
-          'Kibana',
-          'Kubernetes',
-          'Microservices',
-          'Next.js',
-          'React',
-          'TypeScript',
-          'Python',
-          'Docker',
-          'Cryptography',
-          'Cryptographic Hashing',
-          'Homelab / Self-Hosting',
-          'Cloudflare Zero Trust',
-          'Tailwind CSS',
-        ],
-      },
+      PERSON_ENTITY,
     ],
   };
 
@@ -184,6 +169,10 @@ export default function RootLayout({
     >
       <head>
         <link rel="dns-prefetch" href="https://stats.hessellund.dk" />
+        {SAME_AS_URLS.map((url) => (
+          <link key={url} rel="me" href={url} />
+        ))}
+        <link rel="me" href={`mailto:${EMAIL_ADDRESS}`} />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="antialiased">
@@ -197,7 +186,7 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+            __html: serializeJsonLd(jsonLd),
           }}
         />
         {children}
