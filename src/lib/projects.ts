@@ -191,7 +191,7 @@ export const fallbackProjects: Project[] = [
       'Nodemailer',
       'Docker',
     ],
-    github_url: 'https://github.com/Math289s/JheRegnskab',
+    github_url: null,
     live_url: 'https://jheregnskab.dk',
   },
 ];
