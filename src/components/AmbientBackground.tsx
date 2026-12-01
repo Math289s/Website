@@ -7,6 +7,7 @@ interface Particle {
   y: number;
   vx: number;
   vy: number;
+  baseRadius: number;
   radius: number;
   highlight: boolean;
 }
@@ -16,6 +17,12 @@ interface PulseWave {
   y: number;
   radius: number;
   alpha: number;
+}
+
+interface ViewportConfig {
+  targetCount: number;
+  maxDist: number;
+  radiusScale: number;
 }
 
 interface ThemePalette {
@@ -31,23 +38,45 @@ interface ThemePalette {
 function getThemePalette(isDark: boolean): ThemePalette {
   if (isDark) {
     return {
-      dot: 'rgba(56, 189, 248, 0.84)',
-      highlightDot: 'rgba(129, 140, 248, 0.92)',
-      halo: 'rgba(56, 189, 248, 0.22)',
+      dot: 'rgba(56, 189, 248, 0.56)',
+      highlightDot: 'rgba(129, 140, 248, 0.64)',
+      halo: 'rgba(56, 189, 248, 0.14)',
       lineRGB: '56, 189, 248',
       pointerRGB: '129, 140, 248',
-      auraInner: 'rgba(56, 189, 248, 0.05)',
-      auraMid: 'rgba(99, 102, 241, 0.015)',
+      auraInner: 'rgba(56, 189, 248, 0.04)',
+      auraMid: 'rgba(99, 102, 241, 0.012)',
     };
   }
   return {
-    dot: 'rgba(11, 76, 117, 0.88)',
-    highlightDot: 'rgba(49, 46, 129, 0.92)',
-    halo: 'rgba(11, 76, 117, 0.24)',
+    dot: 'rgba(11, 76, 117, 0.58)',
+    highlightDot: 'rgba(49, 46, 129, 0.64)',
+    halo: 'rgba(11, 76, 117, 0.14)',
     lineRGB: '11, 76, 117',
     pointerRGB: '49, 46, 129',
-    auraInner: 'rgba(11, 76, 117, 0.06)',
-    auraMid: 'rgba(49, 46, 129, 0.015)',
+    auraInner: 'rgba(11, 76, 117, 0.045)',
+    auraMid: 'rgba(49, 46, 129, 0.012)',
+  };
+}
+
+function getViewportConfig(width: number, height: number): ViewportConfig {
+  const area = Math.max(1, width * height);
+  // Calibrated so ~2560x1350 (32" 4K scaled) keeps ~64 dots while laptops/mobile stay airy
+  const targetCount = Math.min(72, Math.max(10, Math.round(area / 54000)));
+  const maxDist = Math.round(Math.min(185, Math.max(115, 115 + (width - 375) * 0.035)));
+  const radiusScale = Math.min(1, Math.max(0.75, Math.sqrt(area / 2600000)));
+  return { targetCount, maxDist, radiusScale };
+}
+
+function createParticle(idx: number, x: number, y: number, radiusScale: number): Particle {
+  const baseRadius = 2.1 + (idx % 3) * 0.65;
+  return {
+    x,
+    y,
+    vx: (((idx % 5) - 2) || 1) * 0.15,
+    vy: ((((idx + 2) % 5) - 2) || -1) * 0.12,
+    baseRadius,
+    radius: baseRadius * radiusScale,
+    highlight: idx % 5 === 0,
   };
 }
 
@@ -93,8 +122,14 @@ export default function AmbientBackground() {
     let rectLeft = 0;
     let rectTop = 0;
 
+    let viewportConfig = getViewportConfig(width, height);
     let particles: Particle[] = [];
+    let nextParticleIdx = 0;
     const pulses: PulseWave[] = [];
+
+    const finePointerMq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const isPointerFollowAllowed = () => finePointerMq.matches && width >= 640;
+    let pointerFollowEnabled = isPointerFollowAllowed();
 
     const pointer = {
       targetX: width * 0.5,
@@ -104,39 +139,61 @@ export default function AmbientBackground() {
       active: false,
     };
 
+    const syncPointerPolicy = () => {
+      pointerFollowEnabled = isPointerFollowAllowed();
+      if (!pointerFollowEnabled) {
+        pointer.active = false;
+      }
+    };
+
     const seedParticles = (prevW: number, prevH: number) => {
-      const targetCount = width < 640 ? 32 : 64;
+      const { targetCount, radiusScale } = viewportConfig;
+
       if (particles.length > 0 && prevW > 0 && prevH > 0) {
         const sx = width / prevW;
         const sy = height / prevH;
         for (const p of particles) {
           p.x *= sx;
           p.y *= sy;
+          p.radius = p.baseRadius * radiusScale;
+        }
+
+        // Only adjust count on meaningful area changes so mobile URL bar toggles don't jump
+        if (Math.abs(particles.length - targetCount) < 3) {
+          return;
+        }
+
+        if (particles.length > targetCount) {
+          const kept: Particle[] = [];
+          const step = particles.length / targetCount;
+          for (let i = 0; i < targetCount; i++) {
+            kept.push(particles[Math.min(particles.length - 1, Math.floor(i * step))]);
+          }
+          particles = kept;
+        } else {
+          while (particles.length < targetCount) {
+            const idx = nextParticleIdx++;
+            const px = ((idx * 0.6180339887) % 1) * width;
+            const py = (((idx + 7) * 0.3819660113) % 1) * height;
+            particles.push(createParticle(idx, px, py, radiusScale));
+          }
         }
         return;
       }
 
       const aspect = Math.max(width, 1) / Math.max(height, 1);
-      const cols = Math.max(4, Math.round(Math.sqrt(targetCount * aspect)));
-      const rows = Math.max(4, Math.ceil(targetCount / cols));
+      const cols = Math.max(3, Math.round(Math.sqrt(targetCount * aspect)));
+      const rows = Math.max(3, Math.ceil(targetCount / cols));
       const cellW = width / cols;
       const cellH = height / rows;
 
       const list: Particle[] = [];
-      let idx = 0;
       for (let r = 0; r < rows && list.length < targetCount; r++) {
         for (let c = 0; c < cols && list.length < targetCount; c++) {
+          const idx = nextParticleIdx++;
           const jx = ((idx * 0.6180339887) % 1) * 0.72 + 0.14;
           const jy = (((idx + 7) * 0.3819660113) % 1) * 0.72 + 0.14;
-          list.push({
-            x: (c + jx) * cellW,
-            y: (r + jy) * cellH,
-            vx: (((idx % 5) - 2) || 1) * 0.15,
-            vy: ((((idx + 2) % 5) - 2) || -1) * 0.12,
-            radius: 2.1 + (idx % 3) * 0.65,
-            highlight: idx % 5 === 0,
-          });
-          idx++;
+          list.push(createParticle(idx, (c + jx) * cellW, (r + jy) * cellH, radiusScale));
         }
       }
       particles = list;
@@ -150,6 +207,9 @@ export default function AmbientBackground() {
       rectTop = rect.top;
       width = Math.max(1, rect.width || document.documentElement.clientWidth || window.innerWidth);
       height = Math.max(1, rect.height || document.documentElement.clientHeight || window.innerHeight);
+
+      viewportConfig = getViewportConfig(width, height);
+      syncPointerPolicy();
 
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.max(1, Math.floor(width * dpr));
@@ -175,6 +235,10 @@ export default function AmbientBackground() {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
     const onPointerMove = (e: PointerEvent) => {
+      if (!pointerFollowEnabled || e.pointerType !== 'mouse') {
+        pointer.active = false;
+        return;
+      }
       const lx = e.clientX - rectLeft;
       const ly = e.clientY - rectTop;
       pointer.targetX = lx;
@@ -195,6 +259,7 @@ export default function AmbientBackground() {
       pulses.push({ x: width * 0.5, y: height * 0.35, radius: 18, alpha: 0.8 });
     };
 
+    finePointerMq.addEventListener('change', syncPointerPolicy);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('mouseleave', onPointerLeave, { passive: true });
     window.addEventListener('ambient-burst', onAmbientBurst);
@@ -205,7 +270,9 @@ export default function AmbientBackground() {
     const drawFrame = (dt: number) => {
       ctx.clearRect(0, 0, width, height);
 
-      if (pointer.active && !reducedMotion) {
+      const pointerActive = pointerFollowEnabled && pointer.active && !reducedMotion;
+
+      if (pointerActive) {
         const lerp = 1 - Math.pow(0.45, dt);
         pointer.x += (pointer.targetX - pointer.x) * lerp;
         pointer.y += (pointer.targetY - pointer.y) * lerp;
@@ -213,9 +280,9 @@ export default function AmbientBackground() {
       }
 
       const n = particles.length;
-      const maxDist = width < 640 ? 150 : 185;
+      const maxDist = viewportConfig.maxDist;
       const maxDistSq = maxDist * maxDist;
-      const ptrMaxDist = 235;
+      const ptrMaxDist = Math.round(maxDist * 1.25);
       const ptrMaxDistSq = ptrMaxDist * ptrMaxDist;
 
       edgeBuckets[0].length = 0;
@@ -233,7 +300,7 @@ export default function AmbientBackground() {
           // Gentle subtle drift toward cursor when nearby without snapping or clustering
           let moveX = p.vx;
           let moveY = p.vy;
-          if (pointer.active) {
+          if (pointerActive) {
             const dx = pointer.x - p.x;
             const dy = pointer.y - p.y;
             const distSq = dx * dx + dy * dy;
@@ -268,7 +335,7 @@ export default function AmbientBackground() {
           }
         }
 
-        if (pointer.active && !reducedMotion) {
+        if (pointerActive) {
           const pdx = p.x - pointer.x;
           const pdy = p.y - pointer.y;
           const pDistSq = pdx * pdx + pdy * pdy;
@@ -280,8 +347,8 @@ export default function AmbientBackground() {
         }
       }
 
-      const edgeAlphas = isDark ? [0.14, 0.26, 0.38, 0.50] : [0.18, 0.32, 0.46, 0.60];
-      ctx.lineWidth = isDark ? 1.3 : 1.5;
+      const edgeAlphas = isDark ? [0.09, 0.17, 0.25, 0.34] : [0.11, 0.20, 0.29, 0.38];
+      ctx.lineWidth = isDark ? 1.2 : 1.4;
       for (let b = 0; b < 4; b++) {
         const arr = edgeBuckets[b];
         if (arr.length === 0) continue;
@@ -294,9 +361,9 @@ export default function AmbientBackground() {
         ctx.stroke();
       }
 
-      if (pointer.active && !reducedMotion) {
-        const ptrAlphas = [0.24, 0.48, 0.74];
-        ctx.lineWidth = isDark ? 1.5 : 1.7;
+      if (pointerActive) {
+        const ptrAlphas = [0.16, 0.32, 0.50];
+        ctx.lineWidth = isDark ? 1.4 : 1.6;
         for (let b = 0; b < 3; b++) {
           const arr = ptrBuckets[b];
           if (arr.length === 0) continue;
@@ -360,15 +427,18 @@ export default function AmbientBackground() {
       }
     };
 
+    const cleanupBase = () => {
+      ro.disconnect();
+      mo.disconnect();
+      finePointerMq.removeEventListener('change', syncPointerPolicy);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('mouseleave', onPointerLeave);
+      window.removeEventListener('ambient-burst', onAmbientBurst);
+    };
+
     if (reducedMotion) {
       drawFrame(0);
-      return () => {
-        ro.disconnect();
-        mo.disconnect();
-        window.removeEventListener('pointermove', onPointerMove);
-        document.removeEventListener('mouseleave', onPointerLeave);
-        window.removeEventListener('ambient-burst', onAmbientBurst);
-      };
+      return cleanupBase;
     }
 
     let rafId = 0;
@@ -405,11 +475,7 @@ export default function AmbientBackground() {
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      ro.disconnect();
-      mo.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      document.removeEventListener('mouseleave', onPointerLeave);
-      window.removeEventListener('ambient-burst', onAmbientBurst);
+      cleanupBase();
     };
   }, []);
 
